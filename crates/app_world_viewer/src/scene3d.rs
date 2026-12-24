@@ -109,10 +109,20 @@ pub fn terrain_patches(land: &LandCell) -> Vec<TerrainPatch> {
         }
     }
     layers.sort_by_key(|(_, _, opacity)| opacity.is_some());
+    // The game adds opacities up and the base fills the rest. Drawn over one another, a layer therefore covers its
+    // share of everything drawn up to it.
+    let mut drawn: [Vec<f32>; 4] = std::array::from_fn(|q| {
+        let overlays = || layers.iter().filter(|(quadrant, _, _)| usize::from(*quadrant) == q).filter_map(|(_, _, opacity)| *opacity);
+        (0..QUAD_GRID * QUAD_GRID).map(|i| (1.0 - overlays().map(|o| o[i]).sum::<f32>()).max(0.0)).collect()
+    });
     let mut patches = Vec::new();
     for (quadrant, texture, opacity) in layers {
         let (row0, col0) = (usize::from(quadrant >> 1) * (QUAD_GRID - 1), usize::from(quadrant & 1) * (QUAD_GRID - 1));
-        let alpha = |i: usize| opacity.map_or(1.0, |o| o[i]);
+        let covers: Option<Vec<f32>> = opacity.map(|o| {
+            let drawn = drawn[usize::from(quadrant)].iter_mut();
+            o.iter().zip(drawn).map(|(weight, drawn)| { *drawn += weight; if *weight > 0.0 { weight / *drawn } else { 0.0 } }).collect()
+        });
+        let alpha = |i: usize| covers.as_ref().map_or(1.0, |covers| covers[i]);
         if (0..QUAD_GRID * QUAD_GRID).all(|i| alpha(i) <= 0.0) {
             continue;
         }
@@ -529,6 +539,15 @@ mod tests {
         assert_eq!(dirt.positions[0], [4096.0 + 2048.0, -4096.0 + 2048.0, (16 * 33 + 16) as f32]);
         assert_eq!(dirt.colors[QUAD_GRID + 1][3], 0.5);
         assert_eq!(dirt.uvs[0], [0.0, 1.0]);
+    }
+
+    #[test]
+    fn layers_drawn_over_one_another_show_their_added_up_weights() {
+        let layer = |layer, name, opacity: Option<f32>| LandLayer { quadrant: 0, layer, texture: texture(name), opacity: opacity.map(|o| vec![o; 289]) };
+        let patches = terrain_patches(&flat_land(vec![layer(-1, "grass", None), layer(0, "dirt", Some(0.25)), layer(1, "rock", Some(0.5))]));
+        let covers = |name: &str| patches.iter().find(|p| p.texture == texture(name)).unwrap().colors[0][3];
+        let (rock, dirt) = (covers("rock"), covers("dirt"));
+        assert_eq!((rock, dirt * (1.0 - rock), (1.0 - dirt) * (1.0 - rock)), (0.5, 0.25, 0.25));
     }
 
     #[test]
