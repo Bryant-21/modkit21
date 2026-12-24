@@ -1,0 +1,10 @@
+{
+  "name": "Eyebot",
+  "description": "Fallout 4 Eyebot broadcast: narrow 2 kHz speaker resonance, 11 kHz sample-and-hold grit and saturation, EQ-matched to the vanilla RobotEyebot lines.",
+  "chain": [
+    {"type": "PeakFilter", "params": {"cutoff_frequency_hz": 2050, "gain_db": 12, "q": 5}, "enabled": true},
+    {"type": "Downsample", "params": {"target_rate_hz": 11025}, "enabled": true},
+    {"type": "Distortion", "params": {"drive_db": 6}, "enabled": true},
+    {"type": "ParametricEQ", "enabled": true, "params": {}, "bands": [{"freq": 125.0, "gain": -7.3, "q": 2.0}, {"freq": 200.0, "gain": -9.5, "q": 2.0}, {"freq": 315.0, "gain": -4.4, "q": 2.0}, {"freq": 500.0, "gain": -2.8, "q": 2.0}, {"freq": 800.0, "gain": 4.0, "q": 2.0}, {"freq": 1250.0, "gain": 12.0, "q": 2.0}, {"freq": 2000.0, "gain": 12.0, "q": 2.0}, {"freq": 3150.0, "gain": 12.0, "q": 2.0}, {"freq": 5000.0, "gain": 5.1, "q": 2.0}, {"freq": 8000.0, "gain": -14.5, "q": 2.0}]}
+  ]
+}

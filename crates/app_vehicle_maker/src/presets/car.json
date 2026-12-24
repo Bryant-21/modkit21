@@ -1,0 +1,89 @@
+{
+  "reorient": {
+    "strength": 10.0,
+    "damping": 4.0
+  },
+  "trunk": 100,
+  "health": 800,
+  "explosion": "Fallout4.esm|023D3B",
+  "fuel_rate": 1.0,
+  "fuel_type": "coolant",
+  "first_person_eye": [
+    0.0,
+    5.0,
+    0.0
+  ],
+  "rider": {
+    "lean_deg_per_g": 10.0
+  },
+  "fx": {
+    "headlight": "Fallout4.esm|22B18F"
+  },
+  "sounds": {
+    "headlight_on": {
+      "start_sndr": "Fallout4.esm|0481C0"
+    },
+    "headlight_off": {
+      "start_sndr": "Fallout4.esm|0481C1"
+    },
+    "horn": {
+      "start_sndr": "B21_Vehicles.esp|000833"
+    },
+    "engine_start": {
+      "start_sndr": "B21_Vehicles.esp|000861",
+      "loops_after": 2.5
+    },
+    "idle": {
+      "start_sndr": "B21_Vehicles.esp|000862",
+      "rtpc": "rpm",
+      "pitch": [
+        1.0,
+        1.5
+      ]
+    },
+    "motor": {
+      "start_sndr": "B21_Vehicles.esp|000863",
+      "stop_sndr": "B21_Vehicles.esp|000864",
+      "rtpc": "rpm",
+      "pitch": [
+        0.6,
+        1.1
+      ]
+    },
+    "gear_change": {
+      "start_sndr": "B21_Vehicles.esp|000865"
+    }
+  },
+  "physics": {
+    "chassis": {
+      "mass": 1500.0,
+      "torque_roll_factor": 0.3
+    },
+    "driver_input": {
+      "steer_seconds": 0.25
+    },
+    "steering": {
+      "max_steering_angle_deg": 30.0,
+      "max_speed_full_steering_angle_kmh": 30.0,
+      "shown_steering_angle_deg": 16.0
+    },
+    "engine": {
+      "max_torque": 120.0
+    },
+    "transmission": {
+      "top_speed_kmh": 110.0
+    },
+    "wheel": {
+      "radius": 0.4,
+      "width": 0.29,
+      "mass": 20.0,
+      "friction": 1.2
+    },
+    "suspension": {
+      "suspension_length": 0.25,
+      "suspension_strength": 35.0,
+      "damping_compression": 3.0,
+      "damping_relaxation": 1.75
+    }
+  }
+}

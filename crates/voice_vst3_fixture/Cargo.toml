@@ -1,0 +1,12 @@
+[package]
+name = "voice_vst3_fixture"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Test-only VST3 plugin for app_voice_changer's host tests (gain + mode list, 3 samples latency)"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+vst3 = "0.3"

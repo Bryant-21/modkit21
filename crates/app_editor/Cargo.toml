@@ -1,0 +1,36 @@
+[package]
+name = "app_editor"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+anyhow = "1"
+audio_native = { path = "../../creation-lib-rs/crates/audio" }
+bsarchive_native = { path = "../../creation-lib-rs/crates/bsarchive" }
+dear-app = "0.21"
+dear-imguizmo = "0.21"
+dear-implot = { version = "0.21", features = ["freetype"] }
+fbx_native = { path = "../../creation-lib-rs/crates/fbx" }
+glam = "0.34"
+havok_native = { path = "../../creation-lib-rs/crates/havok" }
+indexmap = "2"
+log = "0.4"
+mesh_workspace = { path = "../mesh_workspace" }
+mk_core = { path = "../../creation-lib-rs/crates/mk_core" }
+notify = "8"
+nif_core = { package = "nif_core_native", path = "../../creation-lib-rs/crates/nif_core" }
+rand = "0.8"
+sha1 = "0.10"
+renderer = { path = "../renderer" }
+serde-saphyr = { workspace = true }
+serde_json = { workspace = true }
+tool_window = { path = "../../creation-lib-rs/crates/tool_window" }
+toolkit_shell = { path = "../../creation-lib-rs/crates/toolkit_shell" }
+toolkit_shell_modding = { path = "../toolkit_shell_modding" }
+ui_kit = { path = "../../creation-lib-rs/crates/ui_kit" }
+
+[dev-dependencies]
+image = { version = "0.25", default-features = false, features = ["png"] }
+parity = { path = "../../creation-lib-rs/crates/parity" }
+tempfile = { workspace = true }

@@ -1,0 +1,9 @@
+{
+  "name": "Mr. Handy",
+  "description": "Fallout 4 Mr. Handy / Codsworth / robot Curie: steep 350 Hz high-pass, 1.4 ms subtractive comb (the fixed metallic notches of the real lines), EQ fitted jointly to the vanilla RobotMrHandy lines and to the human-vs-robot Curie pair. Natural pitch; use a bright, crisp read.",
+  "chain": [
+    {"type": "HighpassFilter", "params": {"cutoff_frequency_hz": 350, "rolloff_db_per_oct": 24}, "enabled": true},
+    {"type": "CombFilter", "params": {"delay_seconds": 0.0014, "decay": -0.6}, "enabled": true},
+    {"type": "ParametricEQ", "enabled": true, "params": {}, "bands": [{"freq": 125.0, "gain": 10.0, "q": 2.0}, {"freq": 200.0, "gain": -18.0, "q": 2.0}, {"freq": 315.0, "gain": -1.4, "q": 2.0}, {"freq": 500.0, "gain": 0.3, "q": 2.0}, {"freq": 800.0, "gain": 3.9, "q": 2.0}, {"freq": 1250.0, "gain": -1.9, "q": 2.0}, {"freq": 2000.0, "gain": -4.2, "q": 2.0}, {"freq": 3150.0, "gain": -4.4, "q": 2.0}, {"freq": 5000.0, "gain": -8.2, "q": 2.0}, {"freq": 8000.0, "gain": -9.1, "q": 2.0}]}
+  ]
+}

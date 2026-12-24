@@ -1,0 +1,9 @@
+{
+  "name": "Sentry Bot",
+  "description": "Fallout 4 Sentry Bot: low ~66 Hz vocoder carrier with stepped intonation, distortion and a bright, flat spectrum matched to the vanilla RobotSentryBot lines.",
+  "chain": [
+    {"type": "Robotize", "params": {"pitch_hz": 66, "noise": 0.2, "intonation": 0.4, "quantize_st": 2}, "enabled": true},
+    {"type": "Distortion", "params": {"drive_db": 12}, "enabled": true},
+    {"type": "ParametricEQ", "enabled": true, "params": {}, "bands": [{"freq": 125.0, "gain": 3.2, "q": 2.0}, {"freq": 200.0, "gain": 1.0, "q": 2.0}, {"freq": 315.0, "gain": -0.9, "q": 2.0}, {"freq": 500.0, "gain": -2.0, "q": 2.0}, {"freq": 800.0, "gain": 0.4, "q": 2.0}, {"freq": 1250.0, "gain": 2.7, "q": 2.0}, {"freq": 2000.0, "gain": 8.8, "q": 2.0}, {"freq": 3150.0, "gain": 4.8, "q": 2.0}, {"freq": 5000.0, "gain": 3.8, "q": 2.0}, {"freq": 8000.0, "gain": 5.3, "q": 2.0}]}
+  ]
+}

@@ -1,0 +1,41 @@
+[package]
+name = "app_tools"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+anyhow = "1"
+app_catalog_editor = { path = "../app_catalog_editor" }
+app_texture_tools = { path = "../app_texture_tools" }
+audio_native = { path = "../../creation-lib-rs/crates/audio" }
+base64 = "0.22"
+bsarchive_native = { path = "../../creation-lib-rs/crates/bsarchive" }
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+directxtex_native = { path = "../../creation-lib-rs/crates/directxtex" }
+encoding_rs = "0.8"
+esp_authoring_core = { path = "../../creation-lib-rs/crates/esp" }
+fancy-regex = "0.14"
+fbx_native = { path = "../../creation-lib-rs/crates/fbx" }
+havok_native = { path = "../../creation-lib-rs/crates/havok" }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "bmp", "tga", "webp", "ico"] }
+log = "0.4"
+mk_build = { path = "../mk_build", features = ["native-hooks"] }
+mk_core = { path = "../../creation-lib-rs/crates/mk_core" }
+mk_index = { path = "../mk_index", features = ["archive-io"] }
+ndarray = "0.16"
+nif_core_native = { path = "../../creation-lib-rs/crates/nif_core" }
+palette_native = { path = "../../creation-lib-rs/crates/palette" }
+previs_native = { path = "../../creation-lib-rs/crates/previs" }
+rand = "0.8"
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
+roxmltree = { workspace = true }
+serde_json = { workspace = true, features = ["preserve_order"] }
+tempfile = { workspace = true }
+tool_window = { path = "../../creation-lib-rs/crates/tool_window" }
+toolkit_shell = { path = "../../creation-lib-rs/crates/toolkit_shell" }
+ui_kit = { path = "../../creation-lib-rs/crates/ui_kit" }
+vtracer = "=0.6.5"
+
+[dev-dependencies]
+indexmap = "2"

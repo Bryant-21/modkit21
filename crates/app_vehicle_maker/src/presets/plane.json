@@ -1,0 +1,35 @@
+{
+  "build_class": "light_aircraft",
+  "trunk": 100,
+  "health": 1200,
+  "explosion": "Fallout4.esm|023D3B",
+  "fuel_rate": 1.6,
+  "fuel_type": "coolant",
+  "first_person": false,
+  "hide_driver": true,
+  "chase_distance": 1300.0,
+  "plane": {
+    "flaps": { "seconds": 2.0 },
+    "ailerons": { "seconds": 0.4 },
+    "elevators": { "seconds": 0.4 },
+    "rudders": { "seconds": 0.4 },
+    "flight": { "stall_kmh": 95.0, "top_speed_kmh": 260.0, "thrust": 10.0, "roll_deg_per_s": 60.0, "pitch_deg_per_s": 34.0 },
+    "propeller": { "axis": [0.0, 1.0, 0.0], "rpm": 700 }
+  },
+  "sounds": {
+    "engine_start": { "start_sndr": "B21_Vehicles.esp|000845" },
+    "motor": { "start_sndr": "B21_Vehicles.esp|000846", "stop_sndr": "B21_Vehicles.esp|000849", "rtpc": "throttle", "pitch": [0.85, 1.15], "throttle_db": [0.0, 24.0] },
+    "flight": { "start_sndr": "B21_Vehicles.esp|000848", "rtpc": "throttle", "pitch": [0.75, 1.0], "throttle_db": [20.0, 0.0] }
+  },
+  "physics": {
+    "chassis": { "mass": 3500.0, "unit_inertia_yaw": 11.9, "unit_inertia_roll": 7.6, "unit_inertia_pitch": 6.0 },
+    "driver_input": { "steer_seconds": 0.4, "auto_reverse": false },
+    "steering": { "max_steering_angle_deg": 40.0, "max_speed_full_steering_angle_kmh": 25.0 },
+    "engine": { "resistance_factor_at_min_rpm": 0.0, "resistance_factor_at_opt_rpm": 0.0, "resistance_factor_at_max_rpm": 0.0 },
+    "transmission": { "gear_ratios": [1.0], "top_speed_kmh": 200.0 },
+    "wheel": { "radius": 0.299, "width": 0.191, "mass": 25.0, "friction": 1.2 },
+    "suspension": { "suspension_length": 0.3, "suspension_sag": 0.08, "suspension_strength": 53.2, "damping_compression": 4.0, "damping_relaxation": 2.8 },
+    "aerodynamics": { "drag_coefficient": 0.0, "lift_coefficient": 0.0, "extra_gravity": [0.0, 0.0, 0.0] },
+    "velocity_damper": { "normal_spin_damping": 0.0, "collision_threshold": 100.0 }
+  }
+}

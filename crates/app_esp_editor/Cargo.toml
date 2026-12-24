@@ -1,0 +1,21 @@
+[package]
+name = "app_esp_editor"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+anyhow = "1"
+csv = "1"
+dear-app = "0.21"
+esp_authoring_core = { path = "../../creation-lib-rs/crates/esp" }
+hex = "0.4"
+serde = { version = "1", features = ["derive"] }
+log = "0.4"
+mk_core = { path = "../../creation-lib-rs/crates/mk_core" }
+serde_json = { workspace = true }
+tempfile = { workspace = true }
+tool_window = { path = "../../creation-lib-rs/crates/tool_window" }
+toolkit_shell = { path = "../../creation-lib-rs/crates/toolkit_shell" }
+toolkit_shell_modding = { path = "../toolkit_shell_modding" }
+ui_kit = { path = "../../creation-lib-rs/crates/ui_kit" }

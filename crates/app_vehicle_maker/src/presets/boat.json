@@ -1,0 +1,93 @@
+{
+  "build_class": "motorboat",
+  "trunk": 300,
+  "health": 2000,
+  "armor": 0.5,
+  "explosion": "Fallout4.esm|023D3B",
+  "fuel_rate": 0.6,
+  "fuel_type": "coolant",
+  "chase_distance": 1500.0,
+  "boat": {
+    "draft": 110.0,
+    "half_beam": 150.0,
+    "half_length": 480.0,
+    "propeller_spin": {
+      "axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "rpm": 300.0
+    },
+    "thrust": 1.5,
+    "top_speed_kmh": 30.0,
+    "turn_deg_per_s": 25.0
+  },
+  "rider": {
+    "lean_deg_per_g": 0.0
+  },
+  "sounds": {
+    "water_idle": {
+      "start_sndr": "B21_Vehicles.esp|000C60",
+      "rtpc": "speed",
+      "throttle_db": [
+        -40,
+        40
+      ]
+    },
+    "water": {
+      "start_sndr": "B21_Vehicles.esp|000C61",
+      "rtpc": "speed",
+      "pitch": [
+        0.8,
+        1.2
+      ],
+      "throttle_db": [
+        40,
+        -40
+      ]
+    },
+    "horn": {
+      "start_sndr": "B21_Vehicles.esp|000836"
+    },
+    "motor": {
+      "start_sndr": "Fallout4.esm|062BC7",
+      "rtpc": "rpm"
+    }
+  },
+  "back": true,
+  "physics": {
+    "chassis": {
+      "mass": 35000.0,
+      "unit_inertia_yaw": 22.0,
+      "unit_inertia_roll": 4.0,
+      "unit_inertia_pitch": 21.0
+    },
+    "transmission": {
+      "gear_ratios": [
+        1.0
+      ]
+    },
+    "wheel": {
+      "radius": 0.3,
+      "width": 0.2,
+      "mass": 20.0
+    },
+    "suspension": {
+      "suspension_length": 0.2
+    },
+    "aerodynamics": {
+      "drag_coefficient": 0.0,
+      "lift_coefficient": 0.0,
+      "extra_gravity": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "velocity_damper": {
+      "normal_spin_damping": 0.0,
+      "collision_threshold": 100.0
+    }
+  }
+}

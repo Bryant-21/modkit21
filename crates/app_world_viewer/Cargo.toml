@@ -1,0 +1,23 @@
+[package]
+name = "app_world_viewer"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+anyhow = "1"
+bsarchive = { package = "bsarchive_native", path = "../../creation-lib-rs/crates/bsarchive" }
+glam = "0.34"
+image = { version = "0.25", default-features = false, features = ["png"] }
+nif_core = { package = "nif_core_native", path = "../../creation-lib-rs/crates/nif_core" }
+rayon = "1"
+renderer = { path = "../renderer" }
+mk_core = { path = "../../creation-lib-rs/crates/mk_core" }
+serde_json = { workspace = true }
+toolkit_shell = { path = "../../creation-lib-rs/crates/toolkit_shell" }
+toolkit_shell_modding = { path = "../toolkit_shell_modding" }
+ui_kit = { path = "../../creation-lib-rs/crates/ui_kit" }
+world_renderer_native = { path = "../../creation-lib-rs/crates/world_renderer" }
+
+[dev-dependencies]
+tempfile = { workspace = true }

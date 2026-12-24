@@ -1,0 +1,23 @@
+[package]
+name = "app_cloth_maker"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+anyhow = "1"
+dear-imguizmo = "0.21"
+glam = "0.34"
+havok = { package = "havok_native", path = "../../creation-lib-rs/crates/havok" }
+log = "0.4"
+mesh_workspace = { path = "../mesh_workspace" }
+mk_core = { path = "../../creation-lib-rs/crates/mk_core" }
+nif_core = { package = "nif_core_native", path = "../../creation-lib-rs/crates/nif_core" }
+renderer = { path = "../renderer" }
+serde_json = { workspace = true }
+toolkit_shell = { path = "../../creation-lib-rs/crates/toolkit_shell" }
+ui_kit = { path = "../../creation-lib-rs/crates/ui_kit" }
+
+[dev-dependencies]
+image = { version = "0.25", default-features = false, features = ["png"] }
+tempfile = { workspace = true }

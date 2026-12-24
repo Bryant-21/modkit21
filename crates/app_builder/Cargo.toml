@@ -1,0 +1,29 @@
+[package]
+name = "app_builder"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+anyhow = "1"
+audio_native = { path = "../../creation-lib-rs/crates/audio" }
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+ck_native = { path = "../../creation-lib-rs/crates/ck" }
+lipgen = { path = "../lipgen" }
+dear-app = "0.21"
+esp_authoring_core = { path = "../../creation-lib-rs/crates/esp" }
+log = "0.4"
+mk_build = { path = "../mk_build", features = ["native-hooks"] }
+mk_core = { path = "../../creation-lib-rs/crates/mk_core" }
+serde = { workspace = true, features = ["derive"] }
+serde-saphyr = { workspace = true }
+serde_json = { workspace = true }
+tempfile = { workspace = true }
+tool_window = { path = "../../creation-lib-rs/crates/tool_window" }
+toolkit_shell = { path = "../../creation-lib-rs/crates/toolkit_shell" }
+toolkit_shell_modding = { path = "../toolkit_shell_modding" }
+ui_kit = { path = "../../creation-lib-rs/crates/ui_kit" }
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_System_Time"] }

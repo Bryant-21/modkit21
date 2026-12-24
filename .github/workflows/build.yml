@@ -8,23 +8,30 @@ jobs:
   test:
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: windows-latest
-    timeout-minutes: 75
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-          token: ${{ secrets.SUBMODULE_TOKEN || github.token }}
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - uses: astral-sh/setup-uv@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+      # dear-imgui-rs `freetype` finds FreeType through vcpkg; the static triplet matches +crt-static.
+      - name: Cache vcpkg FreeType
+        uses: actions/cache@v4
         with:
-          workspaces: py_creation_lib -> py_creation_lib/target
-      - run: uv sync
-      # known deadlock under investigation; runs in the private repo only
-      - run: uv run pytest --deselect app/tests/test_esp_roundtrip_parity.py
+          path: C:/vcpkg/installed
+          key: vcpkg-freetype-x64-windows-static-v1
+      - name: Install FreeType
+        shell: pwsh
+        run: |
+          vcpkg install "freetype[core]:x64-windows-static"
+          "VCPKG_ROOT=$env:VCPKG_INSTALLATION_ROOT" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Build
+        run: cargo build --locked --workspace --all-targets
+      # renderer needs a GPU adapter, which windows-latest runners lack. Tests that need game files or
+      # recorded goldens skip: MK_PARITY_DIR and *_EXTRACTED_DIR are never set here.
+      - name: Test
+        run: cargo test --locked --workspace --exclude renderer --no-fail-fast
   gate:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
@@ -46,49 +53,89 @@ jobs:
     needs: gate
     if: needs.gate.outputs.should_release == 'true'
     runs-on: windows-latest
+    timeout-minutes: 120
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-          token: ${{ secrets.SUBMODULE_TOKEN || github.token }}
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - uses: astral-sh/setup-uv@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+      # dear-imgui-rs `freetype` finds FreeType through vcpkg; the static triplet matches +crt-static.
+      - name: Cache vcpkg FreeType
+        uses: actions/cache@v4
         with:
-          workspaces: py_creation_lib -> py_creation_lib/target
-      - run: uv sync
-      - name: Build modkit CLI
-        run: uv run --with pyinstaller pyinstaller modkit.spec --noconfirm
-      - name: Build ModBox21 toolkit
+          path: C:/vcpkg/installed
+          key: vcpkg-freetype-x64-windows-static-v1
+      - name: Install FreeType
         shell: pwsh
         run: |
-          uv run --with pyinstaller pyinstaller ModBox21.spec --noconfirm
-          New-Item -ItemType Directory -Force -Path dist/ModBox21/_internal/resource | Out-Null
-          Copy-Item -Recurse -Force resource/* dist/ModBox21/_internal/resource
-          Remove-Item -Recurse -Force dist/ModBox21/_internal/resource/spriggit -ErrorAction SilentlyContinue
-          New-Item -ItemType Directory -Force -Path dist/ModBox21/modkit | Out-Null
-          Copy-Item -Force dist/modkit/modkit.exe dist/ModBox21/modkit/
-          Copy-Item -Recurse -Force dist/modkit/_internal dist/ModBox21/modkit/
-          Get-ChildItem -Recurse -Include "*.pdb","*.debug" dist/ModBox21 | Remove-Item -Force
-      - name: Build NIF editor
+          vcpkg install "freetype[core]:x64-windows-static"
+          "VCPKG_ROOT=$env:VCPKG_INSTALLATION_ROOT" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Build exes
+        run: |
+          cargo build --locked --release -p modkit_cli -p modbox21
+          cargo build --locked --release -p app_voice_changer --bin voice_vst3_editor
+      - name: Build the mod manager's file system DLL
         shell: pwsh
-        run: powershell -NoProfile -ExecutionPolicy Bypass -File build_nif_ui.ps1
-      - name: Build Previs and Precombines
+        run: |
+          $src = "creation-lib-rs/crates/mod_manager_vfs"
+          cmake -S $src -B vfs_build -A x64 -DMODBOX_VFS_TESTING=OFF
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake --build vfs_build --config Release --target modbox_vfs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force -Path vfs_payload | Out-Null
+          Copy-Item vfs_build/Release/modbox_vfs.dll vfs_payload/
+          Copy-Item "$src/vendor/minhook/LICENSE.txt" vfs_payload/MinHook-LICENSE.txt
+          Copy-Item "$src/LICENSE.txt" vfs_payload/Project-LICENSE.txt
+          # The mod manager checks each file against this receipt before it loads the DLL.
+          $receipt = [ordered]@{ abi = 1 }
+          Get-ChildItem vfs_payload -File | ForEach-Object { $receipt[$_.Name] = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower() }
+          $receipt | ConvertTo-Json | Out-File vfs_payload/native-receipt.json -Encoding utf8NoBOM
+      - name: Stage
         shell: pwsh
-        run: powershell -NoProfile -ExecutionPolicy Bypass -File build_previs_ui.ps1
-      - name: Zip artifacts
+        run: |
+          function Copy-Resources($dst) {
+            New-Item -ItemType Directory -Force -Path "$dst/resource/havok/resources", "$dst/resource/renderer" | Out-Null
+            Copy-Item -Recurse -Force creation-lib-rs/crates/havok/resources/classxml "$dst/resource/havok/resources/"
+            Copy-Item -Recurse -Force crates/renderer/shaders "$dst/resource/renderer/"
+          }
+          function Copy-Vfs($dst) {
+            New-Item -ItemType Directory -Force -Path "$dst/native/mod_manager_vfs" | Out-Null
+            Copy-Item vfs_payload/* "$dst/native/mod_manager_vfs/"
+          }
+          New-Item -ItemType Directory -Force -Path dist/modkit, dist/ModBox21/modkit | Out-Null
+          Copy-Item target/release/modkit.exe dist/modkit/
+          Copy-Resources dist/modkit
+          Copy-Vfs dist/modkit
+          Copy-Item target/release/modbox21.exe dist/ModBox21/ModBox21.exe
+          Copy-Item target/release/voice_vst3_editor.exe dist/ModBox21/
+          Copy-Item target/release/modkit.exe dist/ModBox21/modkit/
+          Copy-Item -Recurse -Force resource dist/ModBox21/
+          Copy-Resources dist/ModBox21
+          Copy-Vfs dist/ModBox21
+          Copy-Resources dist/ModBox21/modkit
+          Copy-Vfs dist/ModBox21/modkit
+          Copy-Item LICENSE, .env.example dist/modkit/
+          Copy-Item LICENSE, .env.example dist/ModBox21/
+          # The app opens as a single tool when its exe has that tool's name.
+          foreach ($name in "ModBox21-NIF", "ModBox21-Previs", "ModBox21-VehicleMaker") {
+            New-Item -ItemType Directory -Force -Path "dist/$name" | Out-Null
+            Copy-Item target/release/modbox21.exe "dist/$name/$name.exe"
+            Copy-Item -Recurse -Force resource "dist/$name/"
+            Copy-Resources "dist/$name"
+            Copy-Item LICENSE, .env.example "dist/$name/"
+          }
+      - name: Zip
         shell: pwsh
         run: |
           $v = "${{ needs.gate.outputs.version }}"
-          Compress-Archive -Path dist/ModBox21/ModBox21.exe, dist/ModBox21/_internal, dist/ModBox21/modkit -DestinationPath "ModBox21-$v-win64.zip"
+          Compress-Archive -Path dist/ModBox21/* -DestinationPath "ModBox21-$v-win64.zip"
           Compress-Archive -Path dist/modkit/* -DestinationPath "modkit-$v-win64.zip"
-          Compress-Archive -Path dist/ModBox21-NIF/* -DestinationPath "ModBox21-NIF-$v-win64.zip"
-          Compress-Archive -Path dist/ModBox21-Previs/* -DestinationPath "ModBox21-Previs-$v-win64.zip"
+          foreach ($name in "ModBox21-NIF", "ModBox21-Previs", "ModBox21-VehicleMaker") {
+            Compress-Archive -Path "dist/$name/*" -DestinationPath "$name-$v-win64.zip"
+          }
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -99,43 +146,29 @@ jobs:
           # ModBox21 vVERSION_PLACEHOLDER
 
           ModBox21 is a Bethesda modding toolkit: a desktop app built on ImGui and a
-          unified `modkit` CLI, backed by a native Python/Rust service layer for
-          building, inspecting, and deploying mods. It's Windows-first and centers on
+          unified `modkit` CLI, written in Rust. It's Windows-first and centers on
           Fallout 4 workflows, with read/reference support for Fallout 76, Skyrim
           Special Edition, Starfield, Fallout 3, and Fallout: New Vegas.
 
-          ## What's In This Release
-
-          - `modkit` CLI: 14 command groups, 146 subcommands, covering game-data
-            search, ESP/ESM/ESL authoring, NIF editing, archive tools, Havok cloth,
-            and Creation Kit automation.
-          - Desktop toolkit: 42 workspaces (Mod Manager, ESP Editor, NIF Editor,
-            materials, audio, animation/Havok, worldspace/LOD, and more) in one
-            ImGui shell.
-
           ## Downloads
 
-          - **`ModBox21-VERSION_PLACEHOLDER-win64.zip`** - the complete desktop
-            toolkit, all 42 workspaces. Unzip and run `ModBox21.exe`. Includes a
-            bundled copy of the `modkit` CLI in the `modkit\` subfolder.
+          - **`ModBox21-VERSION_PLACEHOLDER-win64.zip`** - the desktop toolkit.
+            Unzip and run `ModBox21.exe`. Includes the `modkit` CLI in the
+            `modkit\` subfolder.
           - **`modkit-VERSION_PLACEHOLDER-win64.zip`** - the `modkit` command-line
-            tool on its own. Unzip anywhere and run `modkit.exe`. On first run, use
-            `modkit.exe setup --force` to open the setup UI and write your `.env`
-            config.
-          - **`ModBox21-NIF-VERSION_PLACEHOLDER-win64.zip`** - the standalone NIF
-            editor desktop app, packaged on its own.
-          - **`ModBox21-Previs-VERSION_PLACEHOLDER-win64.zip`** - the standalone
-            Previs and Precombines app: finds cells whose precombines or previs a
-            load order broke and rebuilds them into one patch, without the
-            Creation Kit.
+            tool on its own. Unzip anywhere and run `modkit.exe`; copy
+            `.env.example` to `.env` and fill in your game paths.
+          - **`ModBox21-NIF-VERSION_PLACEHOLDER-win64.zip`** - only the NIF editor.
+          - **`ModBox21-Previs-VERSION_PLACEHOLDER-win64.zip`** - only the previs and
+            precombines tool.
+          - **`ModBox21-VehicleMaker-VERSION_PLACEHOLDER-win64.zip`** - only the
+            Vehicle Maker.
 
           ## Requirements
 
           - Windows x64
           - Your own legally-owned Bethesda game installs - no game assets are
             included
-          - [uv](https://docs.astral.sh/uv/getting-started/installation/), only if
-            running the desktop toolkit or CLI from source instead of a release zip
 
           ## License
 
@@ -145,5 +178,4 @@ jobs:
           '@
           $notes = $notes -replace 'VERSION_PLACEHOLDER', $v
           $notes | Out-File -FilePath release_notes.md -Encoding utf8
-          $files = @("ModBox21-$v-win64.zip", "modkit-$v-win64.zip", "ModBox21-NIF-$v-win64.zip", "ModBox21-Previs-$v-win64.zip")
-          gh release create "v$v" --target ${{ github.sha }} $files --title "v$v" --notes-file release_notes.md
+          gh release create "v$v" --target ${{ github.sha }} "ModBox21-$v-win64.zip" "modkit-$v-win64.zip" "ModBox21-NIF-$v-win64.zip" "ModBox21-Previs-$v-win64.zip" "ModBox21-VehicleMaker-$v-win64.zip" --title "v$v" --notes-file release_notes.md

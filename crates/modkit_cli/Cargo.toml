@@ -1,0 +1,55 @@
+[package]
+name = "modkit_cli"
+version = "0.1.0"
+edition = "2024"
+build = "build.rs"
+
+[[bin]]
+name = "modkit"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4", default-features = false, features = ["std", "derive", "error-context"] }
+regex = "1"
+sha2 = "0.10"
+saphyr-parser-bw = "0.0.611"
+serde_json = { workspace = true, features = ["preserve_order"] }
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+roxmltree = { workspace = true }
+bsarchive_native = { path = "../../creation-lib-rs/crates/bsarchive" }
+ck_native = { path = "../../creation-lib-rs/crates/ck" }
+directxtex_native = { path = "../../creation-lib-rs/crates/directxtex" }
+esp_authoring_core = { path = "../../creation-lib-rs/crates/esp" }
+nif_core_native = { path = "../../creation-lib-rs/crates/nif_core" }
+havok_native = { path = "../../creation-lib-rs/crates/havok" }
+max_core = { path = "../max_core" }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "bmp", "tga", "gif"] }
+material_upgrade_native = { path = "../../creation-lib-rs/crates/material_upgrade" }
+materials_native = { path = "../../creation-lib-rs/crates/materials" }
+mk_build = { path = "../mk_build", features = ["native-hooks"] }
+mk_core = { path = "../../creation-lib-rs/crates/mk_core" }
+mk_index = { path = "../mk_index" }
+mod_manager = { path = "../../creation-lib-rs/crates/mod_manager" }
+papyrus_core = { path = "../../creation-lib-rs/crates/papyrus_core" }
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
+previs_native = { path = "../../creation-lib-rs/crates/previs" }
+previs_sources = { path = "../previs_sources" }
+rayon = "1"
+swf_native = { path = "../../creation-lib-rs/crates/swf" }
+ui_kit = { path = "../../creation-lib-rs/crates/ui_kit" }
+weapon_fit = { path = "../weapon_fit" }
+world_renderer_native = { path = "../../creation-lib-rs/crates/world_renderer" }
+
+[features]
+default = []
+re = []
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Threading", "Win32_System_Diagnostics_ToolHelp", "Win32_System_Console"] }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+parity = { path = "../../creation-lib-rs/crates/parity" }
+
+[target.'cfg(windows)'.build-dependencies]
+embed-resource = "3.0"

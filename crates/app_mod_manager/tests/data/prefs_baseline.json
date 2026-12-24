@@ -1,0 +1,283 @@
+{
+  "defaults": {
+    "library_path": "",
+    "row_height": 20,
+    "list_font_size": 0,
+    "columns": {
+      "order": [
+        "enabled",
+        "priority",
+        "name",
+        "status",
+        "version",
+        "category",
+        "nexus",
+        "notes"
+      ],
+      "widths": {}
+    },
+    "shortcuts": {
+      "search": "Ctrl+F",
+      "profiles": "Ctrl+P",
+      "executables": "Ctrl+E",
+      "settings": "Ctrl+S",
+      "nexus_game": "Ctrl+N",
+      "install_picker": "Ctrl+M",
+      "refresh": "F5",
+      "dismiss": "Escape",
+      "mod_folder": "Ctrl+Enter",
+      "mod_select_all": "Ctrl+A",
+      "mod_undo": "Ctrl+Z",
+      "mod_up": "Ctrl+Up",
+      "mod_down": "Ctrl+Down",
+      "mod_edit": "F2",
+      "mod_remove": "Delete",
+      "mod_toggle": "Space",
+      "mod_activate": "Enter",
+      "mod_collapse_group": "Shift+Enter",
+      "plugin_folder": "Ctrl+Enter",
+      "plugin_select_all": "Ctrl+A",
+      "plugin_up": "Ctrl+Up",
+      "plugin_down": "Ctrl+Down",
+      "plugin_toggle": "Space",
+      "plugin_edit": "F2"
+    },
+    "metadata_fields": [
+      "status",
+      "category",
+      "nexus",
+      "version"
+    ],
+    "show_filters": false,
+    "pane_ratio": 0.5,
+    "enable_on_install": true,
+    "auto_updates": true,
+    "auto_file_checks": false,
+    "update_hours": 6,
+    "download_slots": 1,
+    "nexus_game": "fallout4",
+    "sort_by": "priority",
+    "descending": false,
+    "source_mappings": {},
+    "mo2_path": "",
+    "closed_groups": {},
+    "executable_id": "",
+    "target_id": "",
+    "runtime_game": ""
+  },
+  "collected_defaults": {
+    "library_path": "",
+    "show_filters": false,
+    "pane_ratio": 0.5,
+    "row_height": 20,
+    "list_font_size": 0,
+    "columns": {
+      "order": [
+        "enabled",
+        "priority",
+        "name",
+        "status",
+        "version",
+        "category",
+        "nexus",
+        "notes"
+      ],
+      "widths": {}
+    },
+    "shortcuts": {
+      "search": "Ctrl+F",
+      "profiles": "Ctrl+P",
+      "executables": "Ctrl+E",
+      "settings": "Ctrl+S",
+      "nexus_game": "Ctrl+N",
+      "install_picker": "Ctrl+M",
+      "refresh": "F5",
+      "dismiss": "Escape",
+      "mod_folder": "Ctrl+Enter",
+      "mod_select_all": "Ctrl+A",
+      "mod_undo": "Ctrl+Z",
+      "mod_up": "Ctrl+Up",
+      "mod_down": "Ctrl+Down",
+      "mod_edit": "F2",
+      "mod_remove": "Delete",
+      "mod_toggle": "Space",
+      "mod_activate": "Enter",
+      "mod_collapse_group": "Shift+Enter",
+      "plugin_folder": "Ctrl+Enter",
+      "plugin_select_all": "Ctrl+A",
+      "plugin_up": "Ctrl+Up",
+      "plugin_down": "Ctrl+Down",
+      "plugin_toggle": "Space",
+      "plugin_edit": "F2"
+    },
+    "metadata_fields": [
+      "status",
+      "category",
+      "nexus",
+      "version"
+    ],
+    "enable_on_install": true,
+    "auto_updates": true,
+    "update_hours": 6,
+    "auto_file_checks": false,
+    "download_slots": 1,
+    "nexus_game": "fallout4",
+    "sort_by": "priority",
+    "descending": false,
+    "category_filter": null,
+    "status_filters": {
+      "conflicts": "all",
+      "endorsement": "all",
+      "tracking": "all",
+      "updates": "all"
+    },
+    "source_mappings": {},
+    "mo2_path": "",
+    "executable_id": "",
+    "runtime_game": "",
+    "target_id": "",
+    "disable_mcp": false,
+    "closed_groups": {}
+  },
+  "custom": {
+    "library_path": "D:/Mods/lib",
+    "row_height": 99,
+    "list_font_size": 10,
+    "columns": {
+      "order": [
+        "name",
+        "bogus",
+        "priority"
+      ],
+      "widths": {
+        "name": 5000,
+        "notes": 50.5
+      }
+    },
+    "shortcuts": {
+      "refresh": "f6",
+      "mod_edit": "ctrl + shift + j"
+    },
+    "metadata_fields": [
+      "notes",
+      "status",
+      "bad"
+    ],
+    "show_filters": 1,
+    "pane_ratio": 0.9,
+    "enable_on_install": false,
+    "auto_updates": 0,
+    "auto_file_checks": true,
+    "update_hours": 40,
+    "download_slots": 3,
+    "nexus_game": "skyrimspecialedition",
+    "sort_by": "bogus",
+    "descending": true,
+    "source_mappings": {
+      "a": "b",
+      "c": 1
+    },
+    "mo2_path": "C:/MO2",
+    "closed_groups": {
+      "p1": [
+        "b",
+        "a"
+      ],
+      "p2": "x",
+      "p3": [
+        1
+      ]
+    },
+    "executable_id": "exe",
+    "target_id": "t",
+    "runtime_game": "G",
+    "runtime_bundle": "B",
+    "disable_mcp": true,
+    "category_filter": "Visuals",
+    "status_filters": {
+      "conflicts": "conflicting"
+    }
+  },
+  "collected_custom": {
+    "library_path": "D:/Mods/lib",
+    "show_filters": true,
+    "pane_ratio": 0.75,
+    "row_height": 46,
+    "list_font_size": 0,
+    "columns": {
+      "order": [
+        "name",
+        "priority",
+        "enabled",
+        "status",
+        "version",
+        "category",
+        "nexus",
+        "notes"
+      ],
+      "widths": {
+        "name": 1200.0,
+        "notes": 50.5
+      }
+    },
+    "shortcuts": {
+      "search": "Ctrl+F",
+      "profiles": "Ctrl+P",
+      "executables": "Ctrl+E",
+      "settings": "Ctrl+S",
+      "nexus_game": "Ctrl+N",
+      "install_picker": "Ctrl+M",
+      "refresh": "F6",
+      "dismiss": "Escape",
+      "mod_folder": "Ctrl+Enter",
+      "mod_select_all": "Ctrl+A",
+      "mod_undo": "Ctrl+Z",
+      "mod_up": "Ctrl+Up",
+      "mod_down": "Ctrl+Down",
+      "mod_edit": "Ctrl+Shift+J",
+      "mod_remove": "Delete",
+      "mod_toggle": "Space",
+      "mod_activate": "Enter",
+      "mod_collapse_group": "Shift+Enter",
+      "plugin_folder": "Ctrl+Enter",
+      "plugin_select_all": "Ctrl+A",
+      "plugin_up": "Ctrl+Up",
+      "plugin_down": "Ctrl+Down",
+      "plugin_toggle": "Space",
+      "plugin_edit": "F2"
+    },
+    "metadata_fields": [
+      "status",
+      "notes"
+    ],
+    "enable_on_install": false,
+    "auto_updates": false,
+    "update_hours": 24,
+    "auto_file_checks": true,
+    "download_slots": 3,
+    "nexus_game": "skyrimspecialedition",
+    "sort_by": "priority",
+    "descending": true,
+    "category_filter": "Visuals",
+    "status_filters": {
+      "conflicts": "conflicting",
+      "endorsement": "all",
+      "tracking": "all",
+      "updates": "all"
+    },
+    "source_mappings": {
+      "a": "b"
+    },
+    "mo2_path": "C:/MO2",
+    "executable_id": "exe",
+    "runtime_game": "G",
+    "target_id": "t",
+    "disable_mcp": true,
+    "closed_groups": {
+      "p1": [
+        "a",
+        "b"
+      ]
+    }
+  }
+}

@@ -1,0 +1,19 @@
+[package]
+name = "app_voice_browser"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+anyhow = "1"
+audio_native = { path = "../../creation-lib-rs/crates/audio" }
+log = "0.4"
+mk_core = { path = "../../creation-lib-rs/crates/mk_core" }
+mk_index = { path = "../mk_index" }
+serde_json = { workspace = true }
+sha1 = "0.10"
+toolkit_shell = { path = "../../creation-lib-rs/crates/toolkit_shell" }
+ui_kit = { path = "../../creation-lib-rs/crates/ui_kit" }
+
+[dev-dependencies]
+tempfile = { workspace = true }

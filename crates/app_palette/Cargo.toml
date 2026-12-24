@@ -1,0 +1,21 @@
+[package]
+name = "app_palette"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+anyhow = "1"
+directxtex_native = { path = "../../creation-lib-rs/crates/directxtex" }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "bmp", "tga"] }
+log = "0.4"
+mk_core = { path = "../../creation-lib-rs/crates/mk_core" }
+ndarray = "0.16"
+palette_native = { path = "../../creation-lib-rs/crates/palette" }
+serde_json = { workspace = true }
+tool_window = { path = "../../creation-lib-rs/crates/tool_window" }
+toolkit_shell = { path = "../../creation-lib-rs/crates/toolkit_shell" }
+ui_kit = { path = "../../creation-lib-rs/crates/ui_kit" }
+
+[dev-dependencies]
+tempfile = { workspace = true }

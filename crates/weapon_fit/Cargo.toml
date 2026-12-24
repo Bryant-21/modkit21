@@ -1,0 +1,17 @@
+[package]
+name = "weapon_fit"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Fits an unanimated FO4 weapon onto a vanilla weapon's clips, and draws headless contact sheets of NIFs and posed clips."
+
+[dependencies]
+ab_glyph = "0.2"
+directxtex_native = { path = "../../creation-lib-rs/crates/directxtex" }
+glam = "0.34"
+havok_native = { path = "../../creation-lib-rs/crates/havok" }
+image = { version = "0.25", default-features = false, features = ["png"] }
+max_core = { path = "../max_core" }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true, features = ["preserve_order"] }
+serde-saphyr = { workspace = true }

@@ -1,0 +1,23 @@
+[package]
+name = "app_papyrus"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+anyhow = "1"
+dear-imgui-cte = "0.21"
+dear-imgui-cte-sys = "0.21"
+log = "0.4"
+mk_core = { path = "../../creation-lib-rs/crates/mk_core" }
+notify = "8"
+papyrus_core = { path = "../../creation-lib-rs/crates/papyrus_core" }
+regex = "1"
+serde_json = { workspace = true }
+sha1 = "0.10"
+tool_window = { path = "../../creation-lib-rs/crates/tool_window" }
+toolkit_shell = { path = "../../creation-lib-rs/crates/toolkit_shell" }
+ui_kit = { path = "../../creation-lib-rs/crates/ui_kit" }
+
+[dev-dependencies]
+tempfile = { workspace = true }

@@ -1,0 +1,22 @@
+[package]
+name = "app_materials"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+anyhow = "1"
+glam = "0.34"
+log = "0.4"
+materials_native = { path = "../../creation-lib-rs/crates/materials" }
+mesh_workspace = { path = "../mesh_workspace" }
+mk_core = { path = "../../creation-lib-rs/crates/mk_core" }
+renderer = { path = "../renderer" }
+serde_json = { workspace = true }
+toolkit_shell = { path = "../../creation-lib-rs/crates/toolkit_shell" }
+toolkit_shell_modding = { path = "../toolkit_shell_modding" }
+ui_kit = { path = "../../creation-lib-rs/crates/ui_kit" }
+
+[dev-dependencies]
+parity = { path = "../../creation-lib-rs/crates/parity" }
+tempfile = { workspace = true }

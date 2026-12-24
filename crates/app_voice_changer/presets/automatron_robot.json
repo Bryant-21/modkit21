@@ -1,0 +1,8 @@
+{
+  "name": "Automatron Robot (Ada)",
+  "description": "Fallout 4 Automatron processed robot voice (Ada and custom bots): flat 62 Hz vocoder monotone blended 80/20 with the dry voice, EQ-matched to the vanilla DLC01RobotCompanion*Processed lines.",
+  "chain": [
+    {"type": "Robotize", "params": {"pitch_hz": 62, "noise": 0.15, "mix": 0.8}, "enabled": true},
+    {"type": "ParametricEQ", "enabled": true, "params": {}, "bands": [{"freq": 125.0, "gain": -16.3, "q": 2.0}, {"freq": 200.0, "gain": 7.4, "q": 2.0}, {"freq": 315.0, "gain": 7.4, "q": 2.0}, {"freq": 500.0, "gain": -0.8, "q": 2.0}, {"freq": 800.0, "gain": 10.4, "q": 2.0}, {"freq": 1250.0, "gain": 7.5, "q": 2.0}, {"freq": 2000.0, "gain": 0.1, "q": 2.0}, {"freq": 3150.0, "gain": 4.6, "q": 2.0}, {"freq": 5000.0, "gain": 7.3, "q": 2.0}, {"freq": 8000.0, "gain": 12.0, "q": 2.0}]}
+  ]
+}

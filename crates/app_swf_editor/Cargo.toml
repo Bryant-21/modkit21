@@ -1,0 +1,26 @@
+[package]
+name = "app_swf_editor"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+anyhow = "1"
+base64 = "0.22"
+dear-imgui-cte = "0.21"
+flate2 = "1.1.9"
+i_overlay = "4"
+image = { version = "0.25", default-features = false, features = ["png"] }
+indexmap = "2"
+log = "0.4"
+lyon_tessellation = "1.0"
+roxmltree = { workspace = true }
+rusqlite = { version = "0.32", features = ["bundled", "hooks"] }
+mesh_workspace = { path = "../mesh_workspace" }
+mk_core = { path = "../../creation-lib-rs/crates/mk_core" }
+sha2 = "0.10"
+serde_json = { workspace = true, features = ["preserve_order", "float_roundtrip"] }
+swf_native = { path = "../../creation-lib-rs/crates/swf" }
+toolkit_shell = { path = "../../creation-lib-rs/crates/toolkit_shell" }
+tempfile = { workspace = true }
+ui_kit = { path = "../../creation-lib-rs/crates/ui_kit" }

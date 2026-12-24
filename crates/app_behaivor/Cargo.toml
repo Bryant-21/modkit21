@@ -1,0 +1,17 @@
+[package]
+name = "app_behaivor"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+anyhow = "1"
+dear-node-editor = { version = "0.21", features = ["freetype"] }
+havok_native = { path = "../../creation-lib-rs/crates/havok" }
+indexmap = "2"
+log = "0.4"
+mk_core = { path = "../../creation-lib-rs/crates/mk_core" }
+serde_json = { workspace = true, features = ["preserve_order", "float_roundtrip"] }
+tempfile = { workspace = true }
+toolkit_shell = { path = "../../creation-lib-rs/crates/toolkit_shell" }
+ui_kit = { path = "../../creation-lib-rs/crates/ui_kit" }

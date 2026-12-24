@@ -1,0 +1,19 @@
+pub mod app;
+pub mod audio_io;
+pub mod bulk;
+pub mod chain;
+pub mod effects;
+pub mod panel_bulk;
+pub mod panel_filters;
+pub mod panel_presets;
+pub mod panel_recorder;
+pub mod panel_recordings;
+pub mod presets;
+pub mod recorder;
+pub mod recordings;
+pub mod vst3_host;
+pub mod wav_io;
+pub mod widgets;
+pub mod workspace;
+
+pub use workspace::workspace;

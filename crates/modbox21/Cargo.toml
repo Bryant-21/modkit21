@@ -1,0 +1,48 @@
+[package]
+name = "modbox21"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "modbox21"
+path = "src/main.rs"
+
+[dependencies]
+app_builder = { path = "../app_builder" }
+app_editor = { path = "../app_editor" }
+app_aligner = { path = "../app_aligner" }
+app_bone_editor = { path = "../app_bone_editor" }
+app_materials = { path = "../app_materials" }
+app_palette = { path = "../app_palette" }
+app_weight_painter = { path = "../app_weight_painter" }
+app_world_viewer = { path = "../app_world_viewer" }
+app_cloth_maker = { path = "../app_cloth_maker" }
+app_behaivor = { path = "../app_behaivor" }
+app_swf_editor = { path = "../app_swf_editor" }
+app_bsa_viewer = { path = "../app_bsa_viewer" }
+app_esp_editor = { path = "../app_esp_editor" }
+app_lodgen = { path = "../app_lodgen" }
+app_mod_manager = { path = "../app_mod_manager", features = ["fixtures"] }
+app_papyrus = { path = "../app_papyrus" }
+app_previs = { path = "../app_previs" }
+app_vehicle_maker = { path = "../app_vehicle_maker" }
+app_tools = { path = "../app_tools" }
+app_voice_changer = { path = "../app_voice_changer" }
+app_voice_browser = { path = "../app_voice_browser" }
+toolkit_shell = { path = "../../creation-lib-rs/crates/toolkit_shell" }
+anyhow = "1"
+dear-app = "0.21"
+log = "0.4"
+mk_core = { path = "../../creation-lib-rs/crates/mk_core" }
+mod_manager = { path = "../../creation-lib-rs/crates/mod_manager" }
+toolkit_shell_modding = { path = "../toolkit_shell_modding" }
+ui_kit = { path = "../../creation-lib-rs/crates/ui_kit" }
+dear-node-editor = { version = "0.21", features = ["freetype"] }
+
+[features]
+default = []
+re_db = []
+
+[target.'cfg(windows)'.build-dependencies]
+embed-resource = "3.0"

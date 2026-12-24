@@ -1,0 +1,23 @@
+[package]
+name = "max_core"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+name = "max_core"
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+bsarchive_native = { path = "../../creation-lib-rs/crates/bsarchive" }
+havok_native = { path = "../../creation-lib-rs/crates/havok" }
+materials_native = { path = "../../creation-lib-rs/crates/materials" }
+material_upgrade_native = { path = "../../creation-lib-rs/crates/material_upgrade", default-features = false }
+flate2 = "1.1.9"
+indexmap = "2"
+serde_json = { workspace = true }
+nif_core_native = { path = "../../creation-lib-rs/crates/nif_core" }
+rayon = "1"
+tempfile = { workspace = true }
+
+[dev-dependencies]
+directxtex_native = { path = "../../creation-lib-rs/crates/directxtex" }

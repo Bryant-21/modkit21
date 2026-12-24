@@ -1,0 +1,20 @@
+[package]
+name = "app_bsa_viewer"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+anyhow = "1"
+audio_native = { path = "../../creation-lib-rs/crates/audio" }
+bsarchive_native = { path = "../../creation-lib-rs/crates/bsarchive" }
+directxtex_native = { path = "../../creation-lib-rs/crates/directxtex" }
+log = "0.4"
+mk_core = { path = "../../creation-lib-rs/crates/mk_core" }
+serde_json = { workspace = true }
+sha1 = "0.10"
+tempfile = { workspace = true }
+tool_window = { path = "../../creation-lib-rs/crates/tool_window" }
+toolkit_shell = { path = "../../creation-lib-rs/crates/toolkit_shell" }
+ui_kit = { path = "../../creation-lib-rs/crates/ui_kit" }
+
