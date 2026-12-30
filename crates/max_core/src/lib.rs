@@ -9,6 +9,7 @@ use havok_native::api::havok_hkx_to_xml;
 pub mod body;
 pub mod clip;
 pub mod composite;
+pub mod even_quads;
 pub mod events;
 pub mod bend;
 pub mod export;

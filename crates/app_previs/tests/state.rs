@@ -73,13 +73,13 @@ fn state_filters_by_action_overrides_and_search() {
 #[test]
 fn state_default_patch_name_and_against() {
     let mut state = PrevisState::default();
-    assert_eq!(state.default_patch_name("ModBox21 Previs Repair.esp"), "ModBox21 Previs Repair.esp");
-    state.plugin_type = "esm".into();
     assert_eq!(state.default_patch_name("ModBox21 Previs Repair.esp"), "ModBox21 Previs Repair.esm");
+    state.plugin_type = "esp".into();
+    assert_eq!(state.default_patch_name("ModBox21 Previs Repair.esp"), "ModBox21 Previs Repair.esp");
     state.against = vec!["C:/Data/PPF.esm".into(), "  ".into()];
     state.plugin_path = "C:/Data/My Mod.esp".into();
     assert!(state.against_paths().is_empty(), "against only applies to the single-plugin source");
     state.source_kind = "plugin".into();
     assert_eq!(state.against_paths(), ["C:/Data/PPF.esm"]);
-    assert_eq!(state.default_patch_name("x.esp"), "My Mod - PPF Patch.esm");
+    assert_eq!(state.default_patch_name("x.esp"), "My Mod - PPF Patch.esp");
 }

@@ -53,10 +53,10 @@ fn app_settings_round_trip_baseline_keys() {
     a.apply_settings(json!({"source_kind": "plugin", "plugin_path": "C:/Data/Mod.esp", "unprecombined_threshold": 9}).as_object().unwrap());
     let c = a.collect_settings();
     assert_eq!((c["source_kind"].clone(), c["plugin_path"].clone(), c["unprecombined_threshold"].clone()), (json!("plugin"), json!("C:/Data/Mod.esp"), json!(9)));
-    assert_eq!((c["scope"].clone(), c["plugin_type"].clone(), c["pack"].clone()), (json!("broken"), json!("esp"), json!(true)));
-    a.apply_settings(json!({"plugin_type": "esm", "unprecombined_threshold": 0, "against": ["a.esm"], "pack": false}).as_object().unwrap());
+    assert_eq!((c["scope"].clone(), c["plugin_type"].clone(), c["pack"].clone()), (json!("broken"), json!("esm"), json!(true)));
+    a.apply_settings(json!({"plugin_type": "esp", "unprecombined_threshold": 0, "against": ["a.esm"], "pack": false}).as_object().unwrap());
     let c = a.collect_settings();
-    assert_eq!(c["plugin_type"], "esm");
+    assert_eq!(c["plugin_type"], "esp");
     assert_eq!(c["unprecombined_threshold"], 5, "int(x or 5)");
     assert_eq!(c["against"], json!(["a.esm"]));
     assert_eq!(c["source_kind"], "plugin", "a missing source_kind keeps the current one");

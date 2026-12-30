@@ -27,7 +27,7 @@ pub fn layout(kind: ModKind) -> Vec<&'static str> {
 pub const BUILD_COLUMN: [&str; 6] = ["Skip Build", "Skip Pack", "Skip Compile", "ESP Only", "Skip Validation", "Verified Creation"];
 pub const ARCHIVE_COLUMN: [&str; 7] =
     ["Xbox BA2s", "PlayStation BA2s", "Expanded BA2s", "Move BA2s", "FO4 Archive INI", "Include Patches", "BA2 Compression"];
-const BA2_CODECS: [&str; 3] = ["Standard", "Starfield LZ4", "Asciim0v Faster Archives"];
+const BA2_CODECS: [&str; 4] = ["Automatic", "Standard", "Starfield LZ4", "Asciim0v Faster Archives"];
 pub const TEXTURE_COLUMN: [&str; 8] =
     ["PC Max", "PC Effects", "Xbox Max", "Xbox Effects", "PS Max", "PS Effects", "Archive Max", "Asset Workers"];
 
@@ -195,18 +195,22 @@ fn draw_archive_column(app: &mut ModBuilderApp, ui: &Ui) {
         ui.checkbox(ARCHIVE_COLUMN[4], &mut app.ms.update_fo4_archive_ini);
         tooltip(ui, "Register deployed BA2s in Fallout4Custom.ini.\nUse this when FO4 needs explicit archive list entries.");
         let ms = &mut app.ms;
-        let mut codec = usize::from(ms.lz4_archives) + 2 * usize::from(ms.faster_archives && !ms.lz4_archives);
+        let mut codec = [ms.lz4_archives, ms.standard_archives, ms.faster_archives]
+            .iter()
+            .position(|on| *on)
+            .map_or(0, |set| [2, 1, 3][set]);
         ui.set_next_item_width(scaled(ui, 190.0));
         if ui.combo_simple_string(ARCHIVE_COLUMN[6], &mut codec, &BA2_CODECS) {
-            (ms.lz4_archives, ms.faster_archives) = (codec == 1, codec == 2);
+            (ms.standard_archives, ms.lz4_archives, ms.faster_archives) = (codec == 1, codec == 2, codec == 3);
         }
         tooltip(
             ui,
-            "Standard: zlib, readable by every Fallout 4 install.\n\
+            "Automatic: Faster Archives for a mod that links Fusion Framework, else Standard. Releases too.\n\
+             Standard: zlib, readable by every Fallout 4 install.\n\
              Starfield LZ4: Starfield v3 archives. Needs FusionFramework: Deploy turns on [Archives] \
              bStarfieldArchives in its TOML.\n\
              Asciim0v Faster Archives: Fallout 4 archives with LZ4-frame chunks, as Faster Archives repacks them. \
-             Players need Faster Archives (FasterArchives.dll) installed.\n\
+             Read by FusionFramework 4.1.0 and FasterArchives.dll.\n\
              Vanilla FO4 reads neither LZ4 option. Xbox and PlayStation archives are unaffected.",
         );
     }

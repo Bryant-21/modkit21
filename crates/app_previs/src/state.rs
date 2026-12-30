@@ -106,7 +106,7 @@ impl Default for PrevisState {
             output_dir: String::new(),
             patch_name: String::new(),
             into_plugin: false,
-            plugin_type: "esp".into(),
+            plugin_type: "esm".into(),
             pack: true,
             small_model_cull: false,
             build_log: Vec::new(),

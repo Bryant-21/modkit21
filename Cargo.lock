@@ -456,6 +456,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "app_poi_editor"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "dear-imguizmo",
+ "esp_authoring_core",
+ "glam",
+ "log",
+ "mesh_workspace",
+ "mk_core",
+ "nif_core_native",
+ "regex",
+ "renderer",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "toolkit_shell",
+ "toolkit_shell_modding",
+ "ui_kit",
+]
+
+[[package]]
 name = "app_previs"
 version = "0.1.0"
 dependencies = [
@@ -3839,6 +3861,7 @@ dependencies = [
  "app_mod_manager",
  "app_palette",
  "app_papyrus",
+ "app_poi_editor",
  "app_previs",
  "app_swf_editor",
  "app_tools",
@@ -5718,6 +5741,7 @@ dependencies = [
  "sysinfo",
  "tempfile",
  "thiserror 2.0.18",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]

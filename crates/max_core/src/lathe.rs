@@ -1048,14 +1048,15 @@ pub fn build(params: &LatheParams, custom: Option<(&[LathePoint], bool)>) -> Lat
         }
         sec.insert(at, false);
     }
-    // The square ring of each end disc, halfway in along the last step to the axis.
+    // The square ring of each end disc, two faces in from the rim: the grid inside it then has faces like the rim's.
+    let square_at = (1.0 - 2.0 * TAU / n as f64).max(0.5);
     let mut at = Vec::new();
     if sec.cap_start && sec.pts.len() > 1 {
-        at.push(sec.s[1] / 2.0);
+        at.push(sec.s[1] * square_at);
     }
     if sec.cap_end && sec.pts.len() > 1 {
         let m = sec.pts.len();
-        at.push((sec.s[m - 2] + sec.s[m - 1]) / 2.0);
+        at.push(sec.s[m - 1] + (sec.s[m - 2] - sec.s[m - 1]) * square_at);
     }
     sec.insert(at, true);
 
@@ -1149,7 +1150,8 @@ pub fn build(params: &LatheParams, custom: Option<(&[LathePoint], bool)>) -> Lat
             points[ri * n + k] = [r * l.angle[k].cos(), r * l.angle[k].sin(), h];
         }
     }
-    // Square rings: corners on columns 0, n/4, n/2, 3n/4 of the ring beside them, well inside it.
+    // Square rings: corners on columns 0, n/4, n/2, 3n/4 of the ring beside them, well inside it. A large one bulges
+    // half way out to round, so its sides keep their distance to the ring beside it.
     for ri in [0, nr - 1] {
         let p = sec.pts[rings[ri]];
         if !p.square || nr < 2 {
@@ -1157,13 +1159,16 @@ pub fn build(params: &LatheParams, custom: Option<(&[LathePoint], bool)>) -> Lat
         }
         let beside = if ri == 0 { 1 } else { ri - 1 };
         let inner = points[beside * n..(beside + 1) * n].iter().map(|v| v[0].hypot(v[1])).fold(f64::MAX, f64::min);
-        let rs = p.r.min(0.5 * inner);
+        let rs = p.r.min(square_at * inner);
+        let bulge = (square_at - 0.5).min(0.1) * 5.0;
         let q = n / 4;
         let ang = &lay[beside].angle;
         for k in 0..n {
             let (c, t) = (k / q, (k % q) as f64 / q as f64);
             let (a0, a1) = (ang[(c % 4) * q], ang[((c + 1) % 4) * q]);
-            points[ri * n + k] = [rs * (a0.cos() + (a1.cos() - a0.cos()) * t), rs * (a0.sin() + (a1.sin() - a0.sin()) * t), p.h];
+            let (x, y) = (a0.cos() + (a1.cos() - a0.cos()) * t, a0.sin() + (a1.sin() - a0.sin()) * t);
+            let out = 1.0 + (1.0 / x.hypot(y) - 1.0) * bulge;
+            points[ri * n + k] = [rs * x * out, rs * y * out, p.h];
         }
     }
 

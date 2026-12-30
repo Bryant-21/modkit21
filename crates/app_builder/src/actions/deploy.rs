@@ -48,7 +48,7 @@ pub struct DeployPlan {
     pub move_archives: bool,
     pub update_fo4_archive_ini: bool,
     pub lz4: bool,
-    pub faster_archives: bool,
+    pub faster_archives: Option<bool>,
     pub custom_ini: PathBuf,
     pub base_ini: PathBuf,
 }
@@ -325,7 +325,7 @@ impl ModBuilderApp {
             move_archives: self.move_archives,
             update_fo4_archive_ini: ms.update_fo4_archive_ini && !ms.deploy_to_mo2,
             lz4: ms.lz4_archives && game == "fo4",
-            faster_archives: ms.faster_archives && !ms.lz4_archives && game == "fo4",
+            faster_archives: if game == "fo4" { ms.faster_archives_choice() } else { None },
             custom_ini: ini::default_custom_ini(),
             base_ini: ini::default_game_ini(),
             mod_name,

@@ -485,7 +485,7 @@ pub(crate) fn attach_chain(nif: &mut NifFile, owner: usize, chain: &[usize]) {
 }
 
 /// Controlled blocks sorted by target block, and the multi-target controller listing every
-/// controlled target in block order (what `nif_core` validation wants).
+/// controlled target in block order, with an empty slot for the root (what `nif_core` validation wants).
 pub(crate) fn order_sequence_targets(nif: &mut NifFile) {
     let mut names: HashMap<String, usize> = HashMap::new();
     for block in &nif.blocks {
@@ -509,6 +509,6 @@ pub(crate) fn order_sequence_targets(nif: &mut NifFile) {
     all.dedup();
     if let Some(multi) = link(nif.blocks[manager].get_field("Next Controller")).filter(|&m| nif.blocks[m].type_name == MULTI_TARGET) {
         nif.blocks[multi].set_field("Num Extra Targets", NifValue::UInt(all.len() as u64));
-        nif.blocks[multi].set_field("Extra Targets", NifValue::Array(all.iter().map(|&b| NifValue::Ref(b as i32)).collect()));
+        nif.blocks[multi].set_field("Extra Targets", NifValue::Array(all.iter().map(|&b| NifValue::Ref(if b == 0 { -1 } else { b as i32 })).collect()));
     }
 }

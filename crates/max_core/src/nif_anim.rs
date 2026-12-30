@@ -653,11 +653,12 @@ pub(crate) fn write(nif: &mut NifFile, scene: &Scene) -> Option<Controllers> {
     Some(Controllers { controller, palette, targets })
 }
 
-/// Fills the controller's targets and the palette once every scene node has its block. Vanilla's
+/// Fills the controller's targets and the palette once every scene node has its block. The engine
+/// replaces the root on load, so its target slot stays empty. Vanilla's
 /// palette is a name map: every node but the root, one entry per name (hash order, not reproduced).
 pub(crate) fn finish(nif: &mut NifFile, scene: &Scene, controllers: &Controllers, blocks: &[Option<usize>]) {
     let animated: Vec<(usize, usize)> = controllers.targets.iter().filter_map(|&n| Some((n, blocks[n]?))).collect();
-    let targets: Vec<NifValue> = animated.iter().map(|&(_, b)| NifValue::Ref(b as i32)).collect();
+    let targets: Vec<NifValue> = animated.iter().map(|&(_, b)| NifValue::Ref(if b == 0 { -1 } else { b as i32 })).collect();
     nif.blocks[controllers.controller].set_field("Num Extra Targets", NifValue::UInt(targets.len() as u64));
     nif.blocks[controllers.controller].set_field("Extra Targets", NifValue::Array(targets));
     let mut seen = HashSet::new();

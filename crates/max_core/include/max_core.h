@@ -615,6 +615,14 @@ McOutline* mc_outline_extrude(const McOutlineParams* params, const float* points
 void mc_outline_result(const McOutline* slab, int32_t* point_count, const float** points, int32_t* quad_count, const uint32_t** quads,
                        const uint8_t** mats, const uint32_t** groups, int32_t* uv_count, const float** uvs, const uint32_t** uv_quads);
 void mc_outline_free(McOutline* slab);
+// Modkit Even Quads modifier (even_quads.rs): loops through whole strips of quads until a face is about `size` wide.
+// corners = the faces' point indices back to back, sizes = their counts. NULL + mc_last_error when there is nothing to
+// cut. Free with mc_even_quads_free; the result's arrays are valid until then, source = the input face of each face.
+typedef struct McEvenQuads McEvenQuads;
+McEvenQuads* mc_even_quads(float size, const float* points, int32_t point_count, const int32_t* sizes, int32_t face_count, const uint32_t* corners);
+void mc_even_quads_result(const McEvenQuads* made, int32_t* point_count, const float** points, int32_t* face_count, const int32_t** sizes,
+                          const uint32_t** corners, const uint32_t** source);
+void mc_even_quads_free(McEvenQuads* made);
 // Scene tab (scene_fields.rs): editable rows of a node's user-prop buffer, one per line as
 // "id\tgroup\tlabel\tkind\tvalue". root != 0 adds the export-root rows (behavior graph, attach
 // techniques, parent attachment, bone LOD, leaf-anim root); triangles = mesh triangle count, -1 for

@@ -26,6 +26,8 @@ pub struct ModSettings {
     pub lz4_archives: bool,
     /// Asciim0v's Faster Archives layout; exclusive with `lz4_archives`.
     pub faster_archives: bool,
+    /// zlib, chosen by hand. With none of the three set, a mod that links Fusion Framework packs Faster Archives.
+    pub standard_archives: bool,
     pub deploy_patches: bool,
     pub skip_validation: bool,
     pub pc_max_res_idx: usize,
@@ -68,6 +70,15 @@ fn py_truthy(value: &Value) -> bool {
 }
 
 impl ModSettings {
+    /// `PackOptions::faster_archives`: None leaves it to the packer.
+    pub fn faster_archives_choice(&self) -> Option<bool> {
+        if self.lz4_archives || self.standard_archives {
+            Some(false)
+        } else {
+            self.faster_archives.then_some(true)
+        }
+    }
+
     /// Overlays the stored keys on the defaults: bools by truthiness, lists only when a list; a wrong-typed
     /// value keeps the default.
     pub fn from_stored(stored: &Map<String, Value>) -> Self {

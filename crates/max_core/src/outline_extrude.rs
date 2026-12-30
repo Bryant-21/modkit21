@@ -1,12 +1,15 @@
 //! Outline Extrude: closed outlines become a slab (the "Modkit Outline Extrude" modifier on a shape).
 //!
 //! Each outline is resampled from a corner as four sides of a, b, a, b segments (sharp corners kept as points, and
-//! with support on, support points beside each), so a cap without holes is an a x b Coons grid. An outline with one
-//! hole gets rings of quads from the hole out, their counts stepping through 3-to-1 transitions (strip.rs). A cap
-//! that neither fills without folding (a T, deep notches, several holes) is cut into triangles between every other
-//! outline point and each triangle into three quads. Every ring of the side is an offset of the outline with its
-//! point count: the wall, the chamfer or round edge and the support loops beside each crease, so the side is one
-//! strip of quads. Thickness runs up local Z from the outline; draft leans the sides in toward the top.
+//! with support on, support points beside each), so a cap without holes is an a x b Coons grid. Where the usual
+//! corners fold it (a long strip, whose end corners lie close together), the four that make the squarest grid are
+//! searched for and the two long sides laid out in pairs, so the lines cross square and follow every bend. A hole
+//! with as many corners as its outline is laid out in pairs with it the same way; other single holes get rings of
+//! quads from the hole out, whose counts step through 3-to-1 transitions (strip.rs). A cap that none of these fills
+//! without folding (a T, deep notches, several holes) is cut into triangles between every other outline point and
+//! each triangle into three quads. Every ring of the side is an offset of the outline with its point count: the wall,
+//! the chamfer or round edge and the support loops beside each crease, so the side is one strip of quads. Thickness
+//! runs up local Z from the outline; draft leans the sides in toward the top.
 //!
 //! UVs: caps planar (the bottom mirrored so it reads the right way round from below), each side strip unrolled
 //! (u = length along the outline, v = length up the profile) and cut into pieces near the caps' size; all islands
@@ -487,6 +490,330 @@ fn along(ring: &[P2], start: usize, frac: f64) -> P2 {
     ring[start]
 }
 
+const SQUAREST_WORST: f64 = 0.35;
+
+/// How square a layout's quads are: the sine of the worst corner, and the mean over all corners. The grid's own
+/// four corners do not count for the worst: on a round end they are flat by nature.
+fn squareness(all: &[P2], quads: &[[usize; 4]], ring: &Ring) -> (f64, f64) {
+    let flat = [0, ring.a, ring.a + ring.b, 2 * ring.a + ring.b];
+    let (mut worst, mut sum) = (1.0f64, 0.0);
+    for q in quads {
+        for i in 0..4 {
+            let (p, c, n) = (all[q[(i + 3) % 4]], all[q[i]], all[q[(i + 1) % 4]]);
+            let s = cross(unit(sub(c, p)), unit(sub(n, c)));
+            if !flat.contains(&q[i]) {
+                worst = worst.min(s);
+            }
+            sum += s;
+        }
+    }
+    (worst, sum / (4 * quads.len()).max(1) as f64)
+}
+
+/// The corners (distances along the outline) of the squarest grid over an outline the usual rule finds none for:
+/// its convex sharp corners and even points are tried in all fours on a coarse ring, then the corners that are not
+/// sharp ones slide to where the grid is squarest.
+fn squarest_corners(poly: &[P2], options: &RingOptions) -> Option<[f64; 4]> {
+    let n = poly.len();
+    let mut cum = vec![0.0];
+    for i in 0..n {
+        cum.push(cum[i] + len(sub(poly[(i + 1) % n], poly[i])));
+    }
+    let per = cum[n];
+    let turn = |i: usize| {
+        let (a, b) = (sub(poly[i], poly[(i + n - 1) % n]), sub(poly[(i + 1) % n], poly[i]));
+        cross(a, b).atan2(dot(a, b))
+    };
+    // An end's own corners turn more than 60 degrees; smaller ones may lie on a side.
+    let end = |i: usize| turn(i) > 60f64.to_radians();
+    let mut sharp: Vec<usize> = (0..n).filter(|&i| turn(i) > 35f64.to_radians()).collect();
+    sharp.sort_by(|&x, &y| turn(y).total_cmp(&turn(x)));
+    sharp.truncate(8);
+    let mut places: Vec<(f64, bool, bool)> = sharp.iter().map(|&i| (cum[i], true, end(i))).collect();
+    for k in 0..12 {
+        let s = per * k as f64 / 12.0;
+        if places.iter().all(|p| (p.0 - s).abs() > per / 48.0) {
+            places.push((s, false, false));
+        }
+    }
+    places.sort_by(|x, y| x.0.total_cmp(&y.0));
+    let score = |c: [f64; 4], ends: usize| {
+        let OutlineRing { points, kinds, a, b, .. } = outline_ring(poly, 32, &RingOptions { corners: Some(c), support: 0.0, ..*options });
+        let ring = Ring { points, kinds, a, b, reach: Vec::new() };
+        let (points, quads) = grid(&ring.points, a, b);
+        let (worst, mean) = squareness(&[ring.points.as_slice(), &points].concat(), &quads, &ring);
+        mean + worst.min(0.0) + 0.2 * ends as f64
+    };
+    let m = places.len();
+    let mut best: Option<([usize; 4], f64)> = None;
+    for a in 0..m {
+        for b in a + 1..m {
+            for c in b + 1..m {
+                for d in c + 1..m {
+                    let four = [a, b, c, d].map(|i| places[i]);
+                    let s = score(four.map(|x| x.0), four.iter().filter(|x| x.2).count());
+                    if best.is_none_or(|x| s > x.1) {
+                        best = Some(([a, b, c, d], s));
+                    }
+                }
+            }
+        }
+    }
+    let (picked, mut most) = best?;
+    let mut corners = picked.map(|i| places[i].0);
+    let ends = picked.iter().filter(|&&i| places[i].2).count();
+    let mut step = per / 24.0;
+    while step > per / 1600.0 {
+        let before = most;
+        for k in (0..4).filter(|&k| !places[picked[k]].1) {
+            for to in [corners[k] - step, corners[k] + step] {
+                let low = if k == 0 { corners[3] - per } else { corners[k - 1] };
+                let high = if k == 3 { corners[0] + per } else { corners[k + 1] };
+                if to <= low || to >= high || !(0.0..per).contains(&to) {
+                    continue;
+                }
+                let moved = std::array::from_fn(|i| if i == k { to } else { corners[i] });
+                let s = score(moved, ends);
+                if s > most + 1e-6 {
+                    (corners, most) = (moved, s);
+                }
+            }
+        }
+        if most == before {
+            step /= 2.0;
+        }
+    }
+    Some(corners)
+}
+
+/// A point that far along an outline.
+struct Track<'a> {
+    poly: &'a [P2],
+    cum: Vec<f64>,
+}
+
+impl<'a> Track<'a> {
+    fn new(poly: &'a [P2]) -> Self {
+        let mut cum = vec![0.0];
+        for i in 0..poly.len() {
+            cum.push(cum[i] + len(sub(poly[(i + 1) % poly.len()], poly[i])));
+        }
+        Self { poly, cum }
+    }
+    fn per(&self) -> f64 {
+        self.cum[self.poly.len()]
+    }
+    fn at(&self, s: f64) -> P2 {
+        let n = self.poly.len();
+        let s = s.rem_euclid(self.per());
+        let i = self.cum.partition_point(|&c| c <= s).saturating_sub(1).min(n - 1);
+        let l = self.cum[i + 1] - self.cum[i];
+        lerp(self.poly[i], self.poly[(i + 1) % n], if l > 0.0 { (s - self.cum[i]) / l } else { 0.0 })
+    }
+}
+
+/// Steps of the walk that pairs a strip's two long sides.
+const PAIRING: usize = 240;
+
+/// Pairs two sides, both walked the same way in `PAIRING` steps, so that the lines across are short: where a strip
+/// bends, the outer side moves on faster, up to twice as fast. Returns the paired positions, 0..=PAIRING each.
+fn pair_sides(a: &dyn Fn(f64) -> P2, b: &dyn Fn(f64) -> P2) -> Vec<[f64; 2]> {
+    let m = PAIRING;
+    let (pa, pb): (Vec<P2>, Vec<P2>) = (0..=m).map(|i| (a(i as f64), b(i as f64))).unzip();
+    let far = |i: usize, j: usize| {
+        let d = sub(pa[i], pb[j]);
+        dot(d, d)
+    };
+    let mut cost = vec![f64::INFINITY; (m + 1) * (m + 1)];
+    let mut from = vec![(0u8, 0u8); (m + 1) * (m + 1)];
+    cost[0] = 0.0;
+    for i in 1..=m {
+        for j in 1..=m {
+            for (di, dj) in [(1, 1), (1, 2), (2, 1)] {
+                if i >= di && j >= dj {
+                    let c = cost[(i - di) * (m + 1) + j - dj] + far(i, j) * (di + dj) as f64;
+                    if c < cost[i * (m + 1) + j] {
+                        cost[i * (m + 1) + j] = c;
+                        from[i * (m + 1) + j] = (di as u8, dj as u8);
+                    }
+                }
+            }
+        }
+    }
+    let (mut i, mut j) = (m, m);
+    let mut path = vec![[m as f64, m as f64]];
+    while i > 0 && j > 0 {
+        let (di, dj) = from[i * (m + 1) + j];
+        (i, j) = (i - di as usize, j - dj as usize);
+        path.push([i as f64, j as f64]);
+    }
+    path.reverse();
+    // The walk steps on a lattice; averaged along its length it runs evenly.
+    let n = path.len();
+    let w = 6;
+    (0..n)
+        .map(|k| {
+            let r = w.min(k).min(n - 1 - k);
+            let sum = path[k - r..=k + r].iter().fold([0.0, 0.0], |s, &q| add(s, q));
+            mul(sum, 1.0 / (2 * r + 1) as f64)
+        })
+        .collect()
+}
+
+/// A stretch of an outline: from a place on, `len` along it (against it when negative).
+struct Side<'a> {
+    track: &'a Track<'a>,
+    from: f64,
+    len: f64,
+}
+
+impl Side<'_> {
+    /// The point `i` of `PAIRING` steps on.
+    fn at(&self, i: f64) -> P2 {
+        self.track.at(self.from + self.len * i / PAIRING as f64)
+    }
+    /// The ring's corners and support points strictly inside the stretch, in steps.
+    fn fixed(&self, ring: &OutlineRing) -> Vec<(f64, Kind)> {
+        let per = self.track.per();
+        (0..ring.points.len())
+            .filter(|&i| ring.kinds[i] != Kind::Plain)
+            .map(|i| (((ring.places[i] - self.from) * self.len.signum()).rem_euclid(per), ring.kinds[i]))
+            .filter(|&(d, _)| d > 1e-9 * per && d < self.len.abs() - 1e-9 * per)
+            .map(|(d, kind)| (d / self.len.abs() * PAIRING as f64, kind))
+            .collect()
+    }
+}
+
+type Row = Vec<(P2, Kind)>;
+
+/// Two sides laid out in pairs, about `spacing` apart: every line across meets both in a point, and a corner or
+/// support point on one side has its partner on the other. `ends` are the kinds of their first and last points.
+fn paired(sides: [&Side; 2], fixed: [Vec<(f64, Kind)>; 2], ends: [[Kind; 2]; 2], spacing: f64) -> [Row; 2] {
+    let m = PAIRING as f64;
+    let path = pair_sides(&|i| sides[0].at(i), &|j| sides[1].at(j));
+    // How far along the walk a position of either side lies, and back.
+    let along = |q: &[f64; 2]| (q[0] + q[1]) / 2.0;
+    let find = |value: f64, key: &dyn Fn(&[f64; 2]) -> f64| -> [f64; 2] {
+        let k = path.partition_point(|q| key(q) < value).clamp(1, path.len() - 1);
+        let (a, b) = (path[k - 1], path[k]);
+        let d = key(&b) - key(&a);
+        lerp(a, b, if d > 0.0 { ((value - key(&a)) / d).clamp(0.0, 1.0) } else { 0.0 })
+    };
+    let step = m / ((sides[0].len.abs() + sides[1].len.abs()) / 2.0 / spacing).round().max(1.0);
+    let mut marks: Vec<(f64, usize, f64, Kind)> = Vec::new();
+    for w in 0..2 {
+        marks.extend(fixed[w].iter().map(|&(own, kind)| (along(&find(own, &|q| q[w])), w, own, kind)));
+    }
+    marks.sort_by(|p, q| p.0.total_cmp(&q.0));
+    // Lines across: how far along the walk, and the fixed place and kind on either side.
+    let mut lines: Vec<(f64, [Option<(f64, Kind)>; 2])> = vec![(0.0, [0, 1].map(|w| Some((0.0, ends[w][0]))))];
+    for (t, w, own, kind) in marks {
+        match lines.last_mut() {
+            Some(last) if last.0 > 0.0 && last.1[w].is_none() && t - last.0 < 0.6 * step => last.1[w] = Some((own, kind)),
+            _ => lines.push((t, std::array::from_fn(|x| (x == w).then_some((own, kind))))),
+        }
+    }
+    lines.push((m, [0, 1].map(|w| Some((m, ends[w][1])))));
+    let mut out: [Row; 2] = [Vec::new(), Vec::new()];
+    let mut put = |t: f64, on: [Option<(f64, Kind)>; 2]| {
+        let q = find(t, &along);
+        for w in 0..2 {
+            let (own, kind) = on[w].unwrap_or((q[w], Kind::Plain));
+            out[w].push((sides[w].at(own), kind));
+        }
+    };
+    for pair in lines.windows(2) {
+        let ((t, on), (next, then)) = (pair[0], pair[1]);
+        put(t, on);
+        let beside = (0..2).any(|w| {
+            let kinds = (on[w].map(|f| f.1), then[w].map(|f| f.1));
+            matches!(kinds, (Some(Kind::Sharp), Some(Kind::SupportAfter | Kind::SupportBefore)) | (Some(Kind::SupportAfter | Kind::SupportBefore), Some(Kind::Sharp)))
+        });
+        let count = if beside { 1 } else { ((next - t) / step).round().max(1.0) as usize };
+        for c in 1..count {
+            put(t + (next - t) * c as f64 / count as f64, [None, None]);
+        }
+    }
+    put(m, lines[lines.len() - 1].1);
+    out
+}
+
+/// The ring with those four corners, its two long sides laid out in pairs.
+fn paired_ring(poly: &[P2], corners: [f64; 4], segments: usize, options: &RingOptions) -> Ring {
+    let track = Track::new(poly);
+    let per = track.per();
+    let r = outline_ring(poly, segments, &RingOptions { corners: Some(corners), ..*options });
+    let span = |k: usize| (corners[(k + 1) % 4] - corners[k]).rem_euclid(per);
+    let x = if span(0) + span(2) >= span(1) + span(3) { 0 } else { 1 };
+    let sides = [Side { track: &track, from: corners[x], len: span(x) }, Side { track: &track, from: corners[(x + 3) % 4], len: -span(x + 2) }];
+    let starts = [0, r.a, r.a + r.b, 2 * r.a + r.b, 2 * (r.a + r.b)];
+    let kind = |k: usize| r.kinds[starts[k] % r.kinds.len()];
+    let fixed = [sides[0].fixed(&r), sides[1].fixed(&r)];
+    let [one, other] = paired([&sides[0], &sides[1]], fixed, [[kind(x), kind(x + 1)], [kind(x + 3), kind(x + 2)]], per / segments.max(4) as f64);
+    let n = one.len() - 1;
+    let short = |k: usize| (starts[k]..starts[k + 1]).map(|i| (r.points[i], r.kinds[i])).collect::<Row>();
+    let back: Row = other[1..].iter().rev().copied().collect();
+    let sides = if x == 0 { [one[..n].to_vec(), short(1), back, short(3)] } else { [short(0), one[..n].to_vec(), short(2), back] };
+    let (a, b) = (sides[0].len(), sides[1].len());
+    let (points, kinds) = sides.concat().into_iter().unzip();
+    Ring { points, kinds, a, b, reach: Vec::new() }
+}
+
+/// An outline and its hole with the same number of corners, every stretch between two corners laid out in pairs, so
+/// that the rows between them run on all the way round. The hole runs the other way round: its point across from the
+/// outline's point i is the one i from its end.
+fn matched(outer: &[P2], hole: &[P2], spacing: f64, options: &RingOptions) -> Option<[Ring; 2]> {
+    let tracks = [Track::new(outer), Track::new(hole)];
+    let rings = [0, 1].map(|w| outline_ring(tracks[w].poly, ((tracks[w].per() / spacing).round() as usize).max(12), &RingOptions { even_runs: true, ..*options }));
+    let corners = [0, 1].map(|w| (0..rings[w].points.len()).filter(|&i| rings[w].kinds[i] == Kind::Sharp).map(|i| (rings[w].places[i], rings[w].points[i])).collect::<Vec<_>>());
+    let k = corners[0].len();
+    if corners[1].len() != k || tracks[0].per() > 4.0 * tracks[1].per() {
+        return None;
+    }
+    let across = |shift: usize, i: usize| corners[1][(shift + 2 * k - i) % k];
+    let shift = (0..k).min_by(|&x, &y| {
+        let cost = |s: usize| (0..k).map(|i| len(sub(corners[0][i].1, across(s, i).1))).sum::<f64>();
+        cost(x).total_cmp(&cost(y))
+    })?;
+    let mut rows: [Row; 2] = [Vec::new(), Vec::new()];
+    let stretch = |from: f64, to: f64, per: f64| if k == 1 { per } else { (to - from).rem_euclid(per) };
+    for i in 0..k {
+        let (from, to) = (corners[0][i].0, corners[0][(i + 1) % k].0);
+        let one = Side { track: &tracks[0], from, len: stretch(from, to, tracks[0].per()) };
+        let (from, to) = (across(shift, i).0, across(shift, i + 1).0);
+        let other = Side { track: &tracks[1], from, len: -stretch(to, from, tracks[1].per()) };
+        let fixed = [one.fixed(&rings[0]), other.fixed(&rings[1])];
+        for (row, mut part) in rows.iter_mut().zip(paired([&one, &other], fixed, [[Kind::Sharp; 2]; 2], spacing)) {
+            part.pop();
+            row.extend(part);
+        }
+    }
+    rows[1].reverse();
+    Some(rows.map(|row| {
+        let (points, kinds) = row.into_iter().unzip();
+        Ring { points, kinds, a: 0, b: 0, reach: Vec::new() }
+    }))
+}
+
+/// Straight rows from an outline to a hole that `matched` laid out with it.
+fn frame(outer: &[P2], hole: &[P2], eps: f64) -> Option<Fill> {
+    let n = outer.len();
+    let across = |i: usize| n - 1 - i % n;
+    let gap = (0..n).map(|i| len(sub(outer[i], hole[across(i)]))).sum::<f64>() / n as f64;
+    let bands = ((gap * n as f64 / perimeter(outer)).round() as usize).max(1);
+    let mut points = Vec::new();
+    for k in 1..bands {
+        points.extend((0..n).map(|i| lerp(outer[i], hole[across(i)], k as f64 / bands as f64)));
+    }
+    let id = |k: usize, i: usize| match k {
+        0 => i % n,
+        k if k == bands => n + across(i),
+        k => n + k * n + i % n,
+    };
+    let quads = (0..bands).flat_map(|k| (0..n).map(move |i| (k, i))).map(|(k, i)| [id(k, i), id(k, i + 1), id(k + 1, i + 1), id(k + 1, i)]).collect();
+    settle(&[outer, hole].concat(), &[n, n], points, quads, eps, false)
+}
+
 /// Rings of quads from a hole out to the outline. Rings step their point counts through strip.rs transitions.
 fn annulus(outer: &[P2], hole: &[P2], eps: f64) -> Option<Fill> {
     let (no, nh) = (outer.len(), hole.len());
@@ -749,17 +1076,29 @@ fn ear_clip(mut v: Vec<usize>, pos: &[P2], eps: f64) -> Option<Vec<[usize; 3]>> 
     Some(tris)
 }
 
-fn fill_cap(rings: &[Vec<P2>], parity: &[usize], outer: &Ring, split: bool, eps: f64) -> Result<Fill, String> {
-    let tried = match rings.len() {
-        _ if split => None,
-        1 => {
+/// How a cap is filled.
+#[derive(Clone, Copy, PartialEq)]
+enum Layout {
+    Grid,
+    Rings,
+    Frame,
+    Split,
+}
+
+fn lay(rings: &[Vec<P2>], outer: &Ring, layout: Layout, eps: f64) -> Option<Fill> {
+    match layout {
+        Layout::Grid => {
             let (points, quads) = grid(&rings[0], outer.a, outer.b);
             settle(&rings[0], &[rings[0].len()], points, quads, eps, false)
         }
-        2 => annulus(&rings[0], &rings[1], eps),
-        _ => None,
-    };
-    tried
+        Layout::Rings => annulus(&rings[0], &rings[1], eps),
+        Layout::Frame => frame(&rings[0], &rings[1], eps),
+        Layout::Split => None,
+    }
+}
+
+fn fill_cap(rings: &[Vec<P2>], parity: &[usize], outer: &Ring, layout: Layout, eps: f64) -> Result<Fill, String> {
+    lay(rings, outer, layout, eps)
         .or_else(|| tri_split(rings, parity, eps))
         .ok_or_else(|| "a cap cannot be filled with quads: does an outline cross itself or another one?".to_string())
 }
@@ -876,24 +1215,46 @@ pub fn build(loops: &[Vec<P2>], p: &OutlineParams) -> Result<Slab, String> {
         let span = region.outer.iter().fold(0.0f64, |m, q| m.max(q[0].abs()).max(q[1].abs())).max(1e-6);
         let eps = 1e-12 * span * span;
         let outlines: Vec<&Vec<P2>> = std::iter::once(&region.outer).chain(region.holes.iter()).collect();
-        let ring_for = |l: &Vec<P2>, even_runs: bool| {
-            let options = RingOptions { support: s, convex_corners: true, even_runs };
-            let OutlineRing { points, kinds, a, b } = outline_ring(l, ((perimeter(l) / spacing).round() as usize).max(12), &options);
+        let options = RingOptions { support: s, convex_corners: true, ..Default::default() };
+        let count = |l: &[P2]| ((perimeter(l) / spacing).round() as usize).max(12);
+        let ring_for = |l: &[P2], options: &RingOptions| {
+            let OutlineRing { points, kinds, a, b, .. } = outline_ring(l, count(l), options);
             Ring { points, kinds, a, b, reach: Vec::new() }
         };
-        let mut rings: Vec<Ring> = outlines.iter().map(|l| ring_for(l, false)).collect();
-        let split = match rings.len() {
-            1 => {
-                let (points, quads) = grid(&rings[0].points, rings[0].a, rings[0].b);
-                settle(&rings[0].points, &[rings[0].points.len()], points, quads, eps, false).is_none()
+        let plain = || outlines.iter().map(|l| ring_for(l, &options)).collect::<Vec<Ring>>();
+        // What a layout can do: 0 nothing, 1 fill the outline, 2 also fill what the edges leave of it.
+        let inset = row0[0].max(row_last[0]) + s;
+        let fit = |(rings, layout): &(Vec<Ring>, Layout)| {
+            let moved = |d: f64| rings.iter().map(|r| r.offset(d)).collect::<Vec<_>>();
+            let bent = |d: f64| rings.iter().zip(&moved(d)).any(|(r, m)| !offset_ok(&r.points, m));
+            if bent(inset) || prof.rows.iter().any(|row| bent(row[0])) {
+                return 0;
             }
-            2 => annulus(&rings[0].points, &rings[1].points, eps).is_none(),
-            _ => true,
+            [0.0, inset].iter().take_while(|&&d| lay(&moved(d), &rings[0], *layout, eps).is_some()).count()
         };
-        if split {
-            rings = outlines.iter().map(|l| ring_for(l, true)).collect();
+        let laid = |mut rings: Vec<Ring>, layout: Layout| {
+            set_reach(&mut rings);
+            (rings, layout)
+        };
+        let strip = || {
+            // Judged without support points: the rows beside them are thin on purpose.
+            let ring = |c: [f64; 4], support: f64| paired_ring(outlines[0], c, count(outlines[0]), &RingOptions { support, ..options });
+            let square = |r: &Ring| lay(std::slice::from_ref(&r.points), r, Layout::Grid, eps).is_some_and(|f| squareness(&[r.points.as_slice(), &f.points].concat(), &f.quads, r).0 > SQUAREST_WORST);
+            squarest_corners(outlines[0], &options).filter(|&c| square(&ring(c, 0.0))).map(|c| laid(vec![ring(c, s)], Layout::Grid))
+        };
+        let (rings, layout) = match outlines.len() {
+            1 => {
+                let grid = laid(plain(), Layout::Grid);
+                let fitted = fit(&grid);
+                if fitted == 2 { Some(grid) } else { strip().filter(|c| fit(c) == 2).or((fitted == 1).then_some(grid)) }
+            }
+            2 => matched(outlines[0], outlines[1], spacing, &options)
+                .map(|r| laid(r.into(), Layout::Frame))
+                .filter(|c| fit(c) == 2)
+                .or_else(|| Some(laid(plain(), Layout::Rings)).filter(|c| fit(c) > 0)),
+            _ => None,
         }
-        set_reach(&mut rings);
+        .unwrap_or_else(|| laid(outlines.iter().map(|l| ring_for(l, &RingOptions { even_runs: true, ..options })).collect(), Layout::Split));
         let mut loops_out: Vec<(Ring, Vec<Vec<u32>>)> = Vec::new();
         for ring in rings {
             let mut ids = Vec::new();
@@ -983,7 +1344,7 @@ pub fn build(loops: &[Vec<P2>], p: &OutlineParams) -> Result<Slab, String> {
                     usize::from(odd > even)
                 })
                 .collect();
-            let fill = fill_cap(&inner_rings, &parity, &loops_out[0].0, split, eps)?;
+            let fill = fill_cap(&inner_rings, &parity, &loops_out[0].0, layout, eps)?;
             let mut ids: Vec<u32> = inner_ids.into_iter().flatten().collect();
             for &q in &fill.points {
                 ids.push(b.point(q, z));
@@ -1279,7 +1640,33 @@ mod tests {
             ("lever", vec![rounded_rect(4.0, 1.0, 0.45), circle([-1.4, 0.0], 0.2, 24)]),
             ("guard", vec![rounded_rect(3.0, 2.0, 0.8), rounded_rect(2.4, 1.4, 0.5)]),
             ("plate", vec![rounded_rect(4.0, 2.0, 0.3), circle([-1.0, 0.0], 0.4, 24), circle([1.0, 0.0], 0.4, 24)]),
+            ("strap", vec![strap()]),
+            ("hook", vec![hook()]),
+            ("arch", vec![arch(1.18, 0.86), arch(0.94, 0.15)]),
         ]
+    }
+
+    /// A long strap, round at one end and pointed at the other.
+    fn strap() -> Vec<P2> {
+        let mut p = vec![[-0.46, -8.0], [0.46, -8.0], [1.18, -7.3]];
+        p.extend((0..=16).map(|i| [1.18 * (PI * i as f64 / 16.0).cos(), 1.18 * (PI * i as f64 / 16.0).sin()]));
+        p.push([-1.18, -7.3]);
+        p
+    }
+
+    /// A narrow strip bent in an S, twelve times as long as it is wide.
+    fn hook() -> Vec<P2> {
+        let edge = |x: f64| (0..=30).map(move |i| i as f64 / 5.0).map(move |z| [x + 0.5 * z.sin(), z]);
+        let mut p: Vec<P2> = edge(0.25).collect();
+        p.extend(edge(-0.25).collect::<Vec<P2>>().into_iter().rev());
+        p
+    }
+
+    /// A sight's arch: straight at its foot, a half circle on top.
+    fn arch(r: f64, foot: f64) -> Vec<P2> {
+        let mut p = vec![[-r, -foot], [r, -foot]];
+        p.extend((0..=16).map(|i| [r * (PI * i as f64 / 16.0).cos(), r * (PI * i as f64 / 16.0).sin()]));
+        p
     }
 
     fn sub3(a: P3, b: P3) -> P3 {
@@ -1411,6 +1798,23 @@ mod tests {
         // A lever's pivot hole: rings stepping through transitions, whose points meet at most five quads.
         let s = build(&[rounded_rect(4.0, 1.0, 0.45), circle([-1.4, 0.0], 0.2, 24)], &OutlineParams { support: 0.0, ..Default::default() }).unwrap();
         assert!(valences(&s, MAT_TOP).values().all(|&n| n <= 5), "lever cap has a pole of more than 5 quads");
+    }
+
+    /// Every point inside a cap has four lines, so they run on from edge to edge. Only a grid's own four corners have
+    /// three, where a row of support points goes round them.
+    #[test]
+    fn long_strips_and_frames_have_lines_that_run_on() {
+        for (name, loops) in [("strap", vec![strap()]), ("hook", vec![hook()]), ("arch", vec![arch(1.18, 0.86), arch(0.94, 0.15)])] {
+            for support in [0.0, 0.02] {
+                let s = build(&loops, &OutlineParams { segments: 96, support, ..Default::default() }).unwrap();
+                let rim: std::collections::HashSet<u32> = s.quads.iter().zip(&s.mats).filter(|(_, m)| **m == MAT_EDGE).flat_map(|(q, _)| *q).collect();
+                let top = valences(&s, MAT_TOP);
+                let with = |lines: usize| top.iter().filter(|(v, n)| !rim.contains(v) && **n == lines).count();
+                let corners = if support > 0.0 && loops.len() == 1 { 4 } else { 0 };
+                let inside = top.keys().filter(|v| !rim.contains(v)).count();
+                assert_eq!((with(3), with(4)), (corners, inside - corners), "{name} with support {support}");
+            }
+        }
     }
 
     #[test]

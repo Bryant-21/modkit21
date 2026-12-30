@@ -126,7 +126,7 @@ impl PrevisApp {
         let scope = str_setting(settings, "scope");
         s.scope = if scope.is_empty() { "broken".into() } else { scope };
         s.into_plugin = bool_setting(settings, "into_plugin", false);
-        s.plugin_type = if settings.get("plugin_type").and_then(Value::as_str) == Some("esm") { "esm" } else { "esp" }.into();
+        s.plugin_type = if settings.get("plugin_type").and_then(Value::as_str) == Some("esp") { "esp" } else { "esm" }.into();
         s.pack = bool_setting(settings, "pack", true);
         s.small_model_cull = bool_setting(settings, "small_model_cull", false);
     }
@@ -288,6 +288,7 @@ impl PrevisApp {
             plugin_type: s.plugin_type.clone(),
             workers: None,
             small_model_cull: s.small_model_cull,
+            outdoor_gates: false,
             date,
         };
         let tx = self.tx.clone();

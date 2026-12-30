@@ -173,10 +173,14 @@ pub(crate) struct RingOptions {
     pub support: f64,
     pub convex_corners: bool,
     pub even_runs: bool,
+    /// The grid's four corners, as distances along the outline, instead of the ones the rule finds.
+    pub corners: Option<[f64; 4]>,
 }
 
 pub(crate) struct OutlineRing {
     pub points: Vec<P2>,
+    /// Each point's distance along the outline.
+    pub places: Vec<f64>,
     pub kinds: Vec<RingKind>,
     pub a: usize,
     pub b: usize,
@@ -191,7 +195,7 @@ pub(crate) struct OutlineRing {
 /// grid (a and b are 0) and gives every run between sharp corners an even count, so the corners all fall on even
 /// points, which a triangle split between every other point needs. The poly runs with the material on its left.
 pub(crate) fn outline_ring(poly: &[P2], segments: usize, options: &RingOptions) -> OutlineRing {
-    let RingOptions { support, convex_corners, even_runs } = *options;
+    let RingOptions { support, convex_corners, even_runs, corners: given } = *options;
     let n = poly.len();
     let mut cum = vec![0.0; n + 1];
     for i in 0..n {
@@ -208,7 +212,7 @@ pub(crate) fn outline_ring(poly: &[P2], segments: usize, options: &RingOptions) 
         let d = (a - b).rem_euclid(per);
         d.min(per - d)
     };
-    let mut corners: Vec<f64> = Vec::new();
+    let mut corners: Vec<f64> = given.map_or_else(Vec::new, |c| c.to_vec());
     let take = |cands: Vec<(usize, f64)>, corners: &mut Vec<f64>| {
         for (i, _) in cands {
             if corners.len() < 4 && corners.iter().all(|&c| apart(c, cum[i]) > per / 10.0) {
@@ -304,7 +308,7 @@ pub(crate) fn outline_ring(poly: &[P2], segments: usize, options: &RingOptions) 
             f.push((corners[0], RingKind::Plain));
         }
         let k = f.len();
-        let (mut points, mut kinds) = (Vec::new(), Vec::new());
+        let (mut points, mut places, mut kinds) = (Vec::new(), Vec::new(), Vec::new());
         for j in 0..k {
             let (from, to) = (f[j], f[(j + 1) % k]);
             let span = (to.0 - from.0).rem_euclid(per);
@@ -318,13 +322,15 @@ pub(crate) fn outline_ring(poly: &[P2], segments: usize, options: &RingOptions) 
                 ((2.0 * ((want - parity as f64) / 2.0).round()) as usize + parity).max(2 - parity)
             };
             for q in 0..count {
+                places.push((from.0 + span * q as f64 / count as f64).rem_euclid(per));
                 points.push(at(from.0 + span * q as f64 / count as f64));
                 kinds.push(if q == 0 { from.1 } else { RingKind::Plain });
             }
         }
-        return OutlineRing { points, kinds, a: 0, b: 0 };
+        return OutlineRing { points, places, kinds, a: 0, b: 0 };
     }
     let mut points = Vec::with_capacity(2 * (a + b));
+    let mut places = Vec::with_capacity(2 * (a + b));
     let mut kinds = Vec::with_capacity(2 * (a + b));
     for k in 0..4 {
         let count = if k % 2 == 0 { a } else { b };
@@ -356,12 +362,13 @@ pub(crate) fn outline_ring(poly: &[P2], segments: usize, options: &RingOptions) 
         }
         for (p, &m) in alloc.iter().enumerate() {
             for q in 0..m {
+                places.push((corners[k] + cuts[p].0 + lens[p] * q as f64 / m as f64).rem_euclid(per));
                 points.push(at(corners[k] + cuts[p].0 + lens[p] * q as f64 / m as f64));
                 kinds.push(if q == 0 { cuts[p].1 } else { RingKind::Plain });
             }
         }
     }
-    OutlineRing { points, kinds, a, b }
+    OutlineRing { points, places, kinds, a, b }
 }
 
 #[derive(Clone, Copy)]

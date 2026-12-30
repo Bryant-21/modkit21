@@ -206,4 +206,8 @@ pub const WORKSPACES: &[WorkspaceSpec] = &[
         id: "vehicle_maker",
         factory: app_vehicle_maker::workspace::workspace,
     },
+    WorkspaceSpec {
+        id: "poi_editor",
+        factory: app_poi_editor::workspace,
+    },
 ];

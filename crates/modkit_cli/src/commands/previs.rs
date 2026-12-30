@@ -77,7 +77,8 @@ struct BuildArgs {
     all_cells: bool,
     #[arg(long = "output-mode", default_value = "patch", value_parser = ["patch", "plugin"])]
     output_mode: String,
-    #[arg(long = "plugin-type", default_value = "esp", value_parser = ["esp", "esm"])]
+    /// An esm keeps its place ahead of plain plugins; it is written as an esp when it masters one.
+    #[arg(long = "plugin-type", default_value = "esm", value_parser = ["esp", "esm"])]
     plugin_type: String,
     /// Leave the meshes and tomes loose instead of packing <Name> - Main.ba2.
     #[arg(long = "no-pack")]
@@ -85,6 +86,9 @@ struct BuildArgs {
     /// Keep the CK's 4096-unit previs cull distance on models smaller than 100 units.
     #[arg(long = "small-model-cull")]
     small_model_cull: bool,
+    /// Let closed doors outdoors hide what is behind them, as doors indoors do.
+    #[arg(long = "outdoor-door-gates")]
+    outdoor_door_gates: bool,
 }
 
 #[cfg(test)]
@@ -189,6 +193,7 @@ fn build_command(build_args: &BuildArgs, ctx: &Ctx) -> Result<(), CliError> {
         plugin_type: build_args.plugin_type.clone(),
         workers,
         small_model_cull: build_args.small_model_cull,
+        outdoor_gates: build_args.outdoor_door_gates,
         date,
     };
     let order = LoadOrderSpec { plugins: spec.plugins.clone(), data_sources: spec.data_sources(), base_plugins: spec.base_plugins.clone() };
